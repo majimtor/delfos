@@ -3,7 +3,7 @@
 # and passes the API's paths to the API container, so that the web and the API share one origin and
 # the session cookie needs no cross-origin setting. Build context: the repository root.
 
-FROM node:26.13.0-alpine AS build
+FROM node:26.13.1-alpine AS build
 WORKDIR /src/web
 COPY version.txt /src/version.txt
 COPY contract/openapi.yaml /src/contract/openapi.yaml
