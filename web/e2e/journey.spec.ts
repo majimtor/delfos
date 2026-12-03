@@ -102,14 +102,14 @@ test('a stranger answers the sample survey, then manages it and watches the resu
     await login(page, 'demo-manager')
     await expect(page).toHaveTitle('Mis encuestas · Delfos')
     await expectAccessible(page, 'the survey list')
-    const mobility = page.getByRole('table', { name: 'surveys' }).getByRole('row', {
+    const mobility = page.getByRole('table', { name: 'Encuestas' }).getByRole('row', {
       name: /Movilidad urbana/,
     })
     await expect(mobility.getByRole('cell').nth(2)).toHaveText('41')
   })
 
   await test.step('the draft is published and then closed', async () => {
-    const reading = page.getByRole('table', { name: 'surveys' }).getByRole('row', {
+    const reading = page.getByRole('table', { name: 'Encuestas' }).getByRole('row', {
       name: /Hábitos de lectura/,
     })
     await expect(reading).toContainText('Borrador')
@@ -121,7 +121,7 @@ test('a stranger answers the sample survey, then manages it and watches the resu
 
   await test.step('the results page updates when a response arrives', async () => {
     await page
-      .getByRole('table', { name: 'surveys' })
+      .getByRole('table', { name: 'Encuestas' })
       .getByRole('row', { name: /Movilidad urbana/ })
       .getByRole('link', { name: 'Resultados' })
       .click()
@@ -147,7 +147,7 @@ test('a stranger answers the sample survey, then manages it and watches the resu
 
 test('a manager sees only their own surveys', async ({ page }) => {
   await login(page, 'demo-manager-2')
-  const table = page.getByRole('table', { name: 'surveys' })
+  const table = page.getByRole('table', { name: 'Encuestas' })
   await expect(table.getByRole('row')).toHaveCount(3)
   await expect(table).toContainText('Teletrabajo en el equipo')
   await expect(table).toContainText('Remote work in the team')
@@ -210,7 +210,7 @@ test('a manager creates a survey, publishes it with a rule and then a second ver
   await page.getByRole('button', { name: 'Guardar y publicar' }).click()
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
   const row = page
-    .getByRole('table', { name: 'surveys' })
+    .getByRole('table', { name: 'Encuestas' })
     .getByRole('row', { name: /Clima del equipo/ })
   await expect(row).toContainText('Publicada')
 
@@ -246,7 +246,7 @@ test('a manager creates a survey, publishes it with a rule and then a second ver
   await page.getByRole('button', { name: 'Guardar y publicar' }).click()
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
   const renamed = page
-    .getByRole('table', { name: 'surveys' })
+    .getByRole('table', { name: 'Encuestas' })
     .getByRole('row', { name: /Clima del equipo \(2026\)/ })
   await expect(renamed).toContainText('Publicada')
   await expect(renamed.getByRole('link', { name: 'Resultados' })).toHaveAttribute(
@@ -278,7 +278,7 @@ test('a manager creates an invited survey and a respondent uses a single-use lin
   await page.getByRole('button', { name: 'Guardar y publicar' }).click()
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
 
-  const surveys = page.getByRole('table', { name: 'surveys' })
+  const surveys = page.getByRole('table', { name: 'Encuestas' })
   await surveys
     .getByRole('row', { name: /Solo con invitación/ })
     .getByRole('link', { name: 'Invitaciones' })
@@ -292,7 +292,7 @@ test('a manager creates an invited survey and a respondent uses a single-use lin
   await expectAccessible(page, 'the invitations page')
   const link = (await links.locator('code').first().textContent()) ?? ''
   expect(link).toContain('?invitation=')
-  const invitations = page.getByRole('table', { name: 'invitations' })
+  const invitations = page.getByRole('table', { name: 'Invitaciones' })
   await expect(invitations.getByText('Pendiente', { exact: true })).toHaveCount(2)
 
   // Without the token the survey stays closed to strangers; with it, it opens exactly once.
@@ -323,7 +323,7 @@ test('an administrator creates an account, which works until it is disabled', as
   await login(page, 'demo-admin')
   await page.getByRole('link', { name: 'Cuentas' }).click()
   await expect(page.getByRole('heading', { name: 'Cuentas' })).toBeVisible()
-  const accounts = page.getByRole('table', { name: 'accounts' })
+  const accounts = page.getByRole('table', { name: 'Cuentas' })
   await expect(accounts.getByRole('row', { name: /demo-admin/ })).toContainText('(tú)')
   await page.getByLabel('Usuario').fill('e2e-gestora')
   await page.getByLabel('Contraseña').fill('una-contraseña-larga')

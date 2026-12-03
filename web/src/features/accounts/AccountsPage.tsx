@@ -23,6 +23,7 @@ import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
 import { PageSkeleton } from '../../components/PageSkeleton'
+import { PageState } from '../../components/PageState'
 import { useSession } from '../auth/session'
 
 type Account = Schemas['Account']
@@ -55,7 +56,8 @@ export function AccountsPage() {
   const [created, setCreated] = useState<string | null>(null)
   const [disableFailed, setDisableFailed] = useState(false)
   const form = useForm<Fields>({ defaultValues: { username: '', password: '', isAdmin: false } })
-  usePageTitle(intl.formatMessage({ id: 'accounts.title', defaultMessage: 'Accounts' }))
+  const title = intl.formatMessage({ id: 'accounts.title', defaultMessage: 'Accounts' })
+  usePageTitle(title)
 
   const isAdmin = session.data?.isAdmin ?? false
   const accounts = useInfiniteQuery({
@@ -101,12 +103,12 @@ export function AccountsPage() {
 
   if (!isAdmin) {
     return (
-      <Alert severity="info">
+      <PageState title={title} severity="info">
         <FormattedMessage
           id="accounts.adminOnly"
           defaultMessage="Only an administrator manages accounts."
         />
-      </Alert>
+      </PageState>
     )
   }
   if (accounts.isPending) {
@@ -121,12 +123,12 @@ export function AccountsPage() {
   }
   if (accounts.isError) {
     return (
-      <Alert severity="error">
+      <PageState title={title} severity="error">
         <FormattedMessage
           id="accounts.loadFailed"
           defaultMessage="The accounts could not be loaded."
         />
-      </Alert>
+      </PageState>
     )
   }
 
@@ -229,7 +231,7 @@ export function AccountsPage() {
         </Alert>
       )}
       <TableContainer>
-        <Table size="small" aria-label="accounts">
+        <Table size="small" aria-label={title}>
           <TableHead>
             <TableRow>
               <TableCell>

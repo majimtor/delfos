@@ -104,10 +104,15 @@ describe('InvitationsPage', () => {
   it('lists the invitations with their state, creates a batch whose links can be copied, and revokes one', async () => {
     renderPage()
     await screen.findByText('Valoración del taller')
-    const table = screen.getByRole('table', { name: 'invitations' })
+    const table = screen.getByRole('table', { name: 'Invitaciones' })
+    expect(within(table).getByRole('columnheader', { name: 'N.º' })).toBeTruthy()
     expect(within(table).getByText('Usada')).toBeTruthy()
     expect(within(table).getByText('Pendiente')).toBeTruthy()
-    expect(within(table).getAllByRole('button', { name: 'Revocar' })).toHaveLength(1)
+    // The row number is the only thing that tells two invitations of one batch apart.
+    expect(
+      within(table).getAllByRole('button', { name: /^Revocar la invitación \d+$/ }),
+    ).toHaveLength(1)
+    expect(within(table).getByRole('button', { name: 'Revocar la invitación 2' })).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Cuántas'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear invitaciones' }))
@@ -122,19 +127,19 @@ describe('InvitationsPage', () => {
     expect(written[1]!.split('\n')).toHaveLength(2)
     await waitFor(() =>
       expect(
-        within(screen.getByRole('table', { name: 'invitations' })).getAllByText('Pendiente'),
+        within(screen.getByRole('table', { name: 'Invitaciones' })).getAllByText('Pendiente'),
       ).toHaveLength(3),
     )
 
     fireEvent.click(
-      within(screen.getByRole('table', { name: 'invitations' })).getAllByRole('button', {
-        name: 'Revocar',
-      })[2]!,
+      within(screen.getByRole('table', { name: 'Invitaciones' })).getByRole('button', {
+        name: 'Revocar la invitación 4',
+      }),
     )
     await waitFor(() => expect(revoked).toEqual(['i2']))
     await waitFor(() =>
       expect(
-        within(screen.getByRole('table', { name: 'invitations' })).getByText('Revocada'),
+        within(screen.getByRole('table', { name: 'Invitaciones' })).getByText('Revocada'),
       ).toBeTruthy(),
     )
   })

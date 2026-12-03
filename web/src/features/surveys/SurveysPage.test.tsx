@@ -129,32 +129,46 @@ describe('SurveysPage', () => {
   it('lists surveys with their status and actions, loads more and publishes a draft', async () => {
     renderPage()
     await screen.findByText('Primer borrador')
+    expect(screen.getByRole('table', { name: 'Encuestas' })).toBeTruthy()
     const draft = row('Primer borrador')
     expect(within(draft).getByText('Borrador')).toBeTruthy()
-    expect(within(draft).getByRole('button', { name: 'Publicar' })).toBeTruthy()
+    // Every action names its survey, so a screen reader's list of buttons tells the rows apart.
+    expect(within(draft).getByRole('button', { name: 'Publicar Primer borrador' })).toBeTruthy()
     expect(
-      within(draft).getByRole('link', { name: 'Editar el borrador' }).getAttribute('href'),
+      within(draft)
+        .getByRole('link', { name: 'Editar el borrador de Primer borrador' })
+        .getAttribute('href'),
     ).toBe('/surveys/a/draft')
     expect(screen.getByRole('link', { name: 'Nueva encuesta' }).getAttribute('href')).toBe(
       '/surveys/new',
     )
     const published = row('Ya publicada')
-    expect(within(published).getByRole('button', { name: 'Cerrar' })).toBeTruthy()
-    expect(within(published).getByRole('link', { name: 'Resultados' }).getAttribute('href')).toBe(
-      '/surveys/b/versions/1/results',
-    )
+    expect(within(published).getByRole('button', { name: 'Cerrar Ya publicada' })).toBeTruthy()
+    expect(
+      within(published)
+        .getByRole('link', { name: 'Resultados de Ya publicada' })
+        .getAttribute('href'),
+    ).toBe('/surveys/b/versions/1/results')
     expect(within(published).getByText('7')).toBeTruthy()
-    expect(within(published).getByRole('link', { name: 'Invitaciones' }).getAttribute('href')).toBe(
-      '/surveys/b/invitations',
-    )
-    expect(within(draft).queryByRole('link', { name: 'Invitaciones' })).toBeNull()
+    expect(
+      within(published)
+        .getByRole('link', { name: 'Invitaciones de Ya publicada' })
+        .getAttribute('href'),
+    ).toBe('/surveys/b/invitations')
+    const publicLink = within(published).getByRole('link', {
+      name: 'Enlace público de Ya publicada (se abre en una pestaña nueva)',
+    })
+    expect(publicLink.getAttribute('target')).toBe('_blank')
+    expect(within(draft).queryByRole('link', { name: /Invitaciones/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     await waitFor(() => expect(screen.getByText('Sin preguntas')).toBeTruthy())
 
-    fireEvent.click(within(draft).getByRole('button', { name: 'Publicar' }))
+    fireEvent.click(within(draft).getByRole('button', { name: 'Publicar Primer borrador' }))
     await waitFor(() =>
-      expect(within(row('Primer borrador')).getByRole('button', { name: 'Cerrar' })).toBeTruthy(),
+      expect(
+        within(row('Primer borrador')).getByRole('button', { name: 'Cerrar Primer borrador' }),
+      ).toBeTruthy(),
     )
   })
 
@@ -162,8 +176,10 @@ describe('SurveysPage', () => {
     renderPage()
     await screen.findByText('Ya publicada')
     const published = row('Ya publicada')
-    expect(within(published).queryByRole('link', { name: 'Editar el borrador' })).toBeNull()
-    fireEvent.click(within(published).getByRole('button', { name: 'Nueva versión' }))
+    expect(within(published).queryByRole('link', { name: /Editar el borrador/ })).toBeNull()
+    fireEvent.click(
+      within(published).getByRole('button', { name: 'Nueva versión de Ya publicada' }),
+    )
     await screen.findByText('Editor del borrador')
     expect(draftsCreated).toEqual(['b'])
   })
@@ -173,7 +189,9 @@ describe('SurveysPage', () => {
     await screen.findByText('Primer borrador')
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     await screen.findByText('Sin preguntas')
-    fireEvent.click(within(row('Sin preguntas')).getByRole('button', { name: 'Publicar' }))
+    fireEvent.click(
+      within(row('Sin preguntas')).getByRole('button', { name: 'Publicar Sin preguntas' }),
+    )
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('El borrador no tiene preguntas'),
     )

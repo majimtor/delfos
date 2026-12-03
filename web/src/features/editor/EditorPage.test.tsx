@@ -11,6 +11,7 @@ let published = 0
 let serverRejectsMax: number | null = null
 let serverRejectsRuleValue: number | null = null
 let surveyPublished = false
+let draftMissing = false
 let patchBodies: Array<Record<string, unknown>> = []
 
 const draft = () => ({
@@ -68,8 +69,17 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
     }
     return json(200, { id: 'a', title: body.title })
   }
-  if (url.pathname.endsWith('/surveys/a/draft') && request.method === 'GET')
+  if (url.pathname.endsWith('/surveys/a/draft') && request.method === 'GET') {
+    if (draftMissing) {
+      return json(404, {
+        type: 'urn:delfos:problem:no-draft',
+        title: 'Not Found',
+        status: 404,
+        code: 'NO_DRAFT',
+      })
+    }
     return json(200, { ...draft(), number: surveyPublished ? 2 : 1 })
+  }
   if (url.pathname.endsWith('/surveys/a/draft') && request.method === 'PUT') {
     const body = (await request.json()) as {
       questions: Array<Record<string, unknown>>
@@ -135,6 +145,7 @@ describe('EditorPage', () => {
     serverRejectsMax = null
     serverRejectsRuleValue = null
     surveyPublished = false
+    draftMissing = false
     patchBodies = []
     vi.stubGlobal('fetch', vi.fn(fakeFetch))
   })
@@ -190,6 +201,15 @@ describe('EditorPage', () => {
       'Digital',
     ])
     expect(published).toBe(0)
+  })
+
+  it('says that the survey has no draft, with a heading and a title', async () => {
+    draftMissing = true
+    renderPage()
+    await screen.findByText('Esta encuesta no tiene borrador que editar.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Sin borrador que editar' })).toBeTruthy()
+    expect(document.title).toBe('Sin borrador que editar · Delfos')
+    expect(screen.getByRole('link', { name: 'Mis encuestas' })).toBeTruthy()
   })
 
   it('marks the fields the mirror finds empty before any request', async () => {

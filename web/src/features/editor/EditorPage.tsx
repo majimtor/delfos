@@ -16,6 +16,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { FieldError, Problem, Schemas, SurveyVersion } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
+import { PageState } from '../../components/PageState'
 import { ParentLink } from '../../components/ParentLink'
 import {
   QUESTION_TYPES,
@@ -67,7 +68,7 @@ export function EditorPage() {
     retry: false,
   })
   usePageTitle(
-    survey.data
+    survey.data && draft.data
       ? intl.formatMessage(
           { id: 'editor.pageTitle', defaultMessage: 'Draft of {title}' },
           { title: survey.data.title },
@@ -88,16 +89,29 @@ export function EditorPage() {
     draft.error.problem?.code === 'NO_DRAFT'
   ) {
     return (
-      <Alert severity="info" action={<BackToSurveys />}>
+      <PageState
+        title={intl.formatMessage({
+          id: 'editor.noDraft.title',
+          defaultMessage: 'No draft to edit',
+        })}
+        severity="info"
+        action={<BackToSurveys />}
+      >
         <FormattedMessage id="editor.noDraft" defaultMessage="This survey has no draft to edit." />
-      </Alert>
+      </PageState>
     )
   }
   if (survey.isError || draft.isError) {
     return (
-      <Alert severity="error">
+      <PageState
+        title={intl.formatMessage({
+          id: 'editor.unavailable',
+          defaultMessage: 'Draft unavailable',
+        })}
+        severity="error"
+      >
         <FormattedMessage id="editor.loadFailed" defaultMessage="The draft could not be loaded." />
-      </Alert>
+      </PageState>
     )
   }
   return <DraftEditor surveyId={surveyId} survey={survey.data} draft={draft.data} />

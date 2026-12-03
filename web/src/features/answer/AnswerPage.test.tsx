@@ -175,9 +175,11 @@ describe('AnswerPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows a not-found message for an unknown survey', async () => {
+  it('shows a not-found message for an unknown survey, with a heading and a title', async () => {
     renderPage('missing')
     await waitFor(() => expect(screen.getByText('Esta encuesta no existe.')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 1, name: 'Encuesta no encontrada' })).toBeTruthy()
+    expect(document.title).toBe('Encuesta no encontrada · Delfos')
   })
 
   it('reveals a question when its rule holds and sends only visible answers', async () => {
@@ -224,10 +226,16 @@ describe('AnswerPage', () => {
         screen.getByText('Esta encuesta se responde por invitación: abre el enlace que recibiste.'),
       ).toBeTruthy(),
     )
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Hace falta una invitación' }),
+    ).toBeTruthy()
+    expect(document.title).toBe('Hace falta una invitación · Delfos')
     cleanup()
 
     renderPage('by-invitation', '?invitation=used-token')
     await waitFor(() => expect(screen.getByText('Esta invitación ya se ha usado.')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 1, name: 'Invitación ya usada' })).toBeTruthy()
+    expect(document.title).toBe('Invitación ya usada · Delfos')
     cleanup()
 
     renderPage('by-invitation', '?invitation=good-token')
