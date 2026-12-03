@@ -26,6 +26,7 @@ jobs:
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.repository == 'majimtor/delfos'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       APP_CONFIGURED: ${{ secrets.DELFOS_APP_PRIVATE_KEY != '' }}
     steps:
@@ -64,6 +65,7 @@ jobs:
     name: Bring the Dependabot pull requests that fell behind up to date
     if: github.event_name == 'push' && github.repository == 'majimtor/delfos'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       APP_CONFIGURED: ${{ secrets.DELFOS_APP_PRIVATE_KEY != '' }}
     steps:
