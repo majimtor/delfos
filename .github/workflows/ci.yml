@@ -1,5 +1,8 @@
 name: CI
 
+# Every job has a time limit on the line after its runner, about three times its slowest ordinary
+# run (docs/engineering-rules.md): a job that stalls frees its check in minutes, not in the six
+# hours a runner allows. The lint job at the end checks that no job lacks one.
 on:
   pull_request:
   push:
@@ -12,6 +15,7 @@ jobs:
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +36,7 @@ jobs:
   contract:
     name: Contract
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,6 +85,7 @@ jobs:
   shared:
     name: Shared module
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -98,6 +104,7 @@ jobs:
   ios:
     name: Shared module on iOS
     runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -114,6 +121,7 @@ jobs:
   mobile-ios:
     name: Mobile app on iOS
     runs-on: macos-15
+    timeout-minutes: 30
     # After the shared module, which the application compiles against: one macOS runner at a
     # time, because a second one queued at the same moment is what GitHub cancels for capacity.
     needs: ios
@@ -136,6 +144,7 @@ jobs:
   mobile:
     name: Mobile app
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -158,6 +167,7 @@ jobs:
   api:
     name: API module
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -173,6 +183,7 @@ jobs:
   image:
     name: Container image
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     needs: [api]
     permissions:
       contents: read
@@ -192,6 +203,7 @@ jobs:
   web:
     name: Web client
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     defaults:
       run:
         working-directory: web
@@ -209,6 +221,7 @@ jobs:
   web-image:
     name: Web image
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     needs: [web]
     permissions:
       contents: read
@@ -243,6 +256,7 @@ jobs:
   self-hosting:
     name: Self-hosting compose
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     needs: [api, web]
     defaults:
       run:
@@ -268,6 +282,7 @@ jobs:
   web-deploy:
     name: Web deploy
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     # Deploys the Worker declared in web/wrangler.jsonc from main, after every check.
     needs: [secrets, contract, shared, api, web, docs]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -301,6 +316,7 @@ jobs:
   e2e:
     name: End-to-end path
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     # The stranger's path through the built web against a locally seeded API, with axe on every
     # page. PostgreSQL runs as a service container; the API runs from its boot jar.
     services:
@@ -371,10 +387,25 @@ jobs:
           if-no-files-found: ignore
 
   docs:
-    name: Markdown lint
+    name: Markdown and workflow lint
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that every job has a time limit
+        # A job is a `runs-on` line, and the line after it has to be its `timeout-minutes`.
+        run: |
+          awk '
+            /^  [A-Za-z0-9_-]+:$/ { job = $1; sub(/:$/, "", job) }
+            /^    runs-on:/ {
+              jobs++
+              if ((getline after) <= 0 || after !~ /^    timeout-minutes: [0-9]+$/) {
+                printf "%s: the job \"%s\" has no time limit on the line after its runner\n", FILENAME, job
+                bad = 1
+              }
+            }
+            END { if (!jobs) { print "no job found"; exit 1 }; exit bad }
+          ' .github/workflows/*.yml
       - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: "**/*.md"

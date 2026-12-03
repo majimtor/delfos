@@ -99,6 +99,11 @@ rule is revisited.
   hand, one at a time, with the migration notes read first.
 - GitHub Actions are pinned to a commit SHA, run with the minimum
   permissions and never use `pull_request_target`.
+- Every job of a workflow has a time limit, `timeout-minutes`, on the line
+  after its `runs-on`: 5, 10, 15 or 30 minutes, about three times the
+  slowest run of the job on an ordinary day, so that a job that stalls
+  frees its check in minutes and not in the six hours a runner allows.
+  The CI fails on a job without one.
 
 ## Experimental technology
 
