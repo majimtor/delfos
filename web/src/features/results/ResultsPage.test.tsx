@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AnnouncerProvider } from '../../components/Announcer'
 import es from '../../i18n/es.json'
 import { ResultsPage } from './ResultsPage'
 
@@ -120,19 +121,22 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   return json(404, { code: 'NOT_FOUND' })
 }
 
-function renderPage() {
+function renderPage(announcer = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const page = (
+    <MemoryRouter initialEntries={['/surveys/a/versions/1/results']}>
+      <Routes>
+        <Route
+          path="/surveys/:surveyId/versions/:versionNumber/results"
+          element={<ResultsPage pollIntervalMs={50} />}
+        />
+      </Routes>
+    </MemoryRouter>
+  )
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={['/surveys/a/versions/1/results']}>
-          <Routes>
-            <Route
-              path="/surveys/:surveyId/versions/:versionNumber/results"
-              element={<ResultsPage pollIntervalMs={50} />}
-            />
-          </Routes>
-        </MemoryRouter>
+        {announcer ? <AnnouncerProvider>{page}</AnnouncerProvider> : page}
       </IntlProvider>
     </QueryClientProvider>,
   )
@@ -279,6 +283,16 @@ describe('ResultsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Versión 1' }))
     await waitFor(() => expect(screen.queryByText('Versiones 1, 2')).toBeNull())
     expect(screen.getByRole('status').textContent).toContain('3 respuestas')
+  })
+
+  it('tells the screen reader which scope it shows', async () => {
+    renderPage(true)
+    await screen.findByText('Colores')
+    const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las versiones' }))
+    await waitFor(() => expect(announced()).toBe('Mostrando todas las versiones.'))
+    fireEvent.click(screen.getByRole('button', { name: 'Versión 1' }))
+    await waitFor(() => expect(announced()).toBe('Mostrando solo la versión 1.'))
   })
 
   it('aggregates across versions and marks the question that changed', async () => {

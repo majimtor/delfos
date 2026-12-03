@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { usePageTitle } from '../../app/usePageTitle'
 import type { PublicSurvey, Question } from '../../api/types'
+import { useAnnounce } from '../../components/announce'
 import { PageState } from '../../components/PageState'
 import {
   answersToSend,
@@ -96,6 +97,11 @@ const refusalTitles = defineMessages({
   },
 })
 
+const thanks = defineMessages({
+  title: { id: 'answer.thanks.title', defaultMessage: 'Thank you' },
+  body: { id: 'answer.thanks.body', defaultMessage: 'Your response has been recorded.' },
+})
+
 function InvitationRefused({ code }: { code: Refusal }) {
   const intl = useIntl()
   return (
@@ -132,6 +138,8 @@ interface FormProps {
 }
 
 function SurveyForm({ publicId, survey, invitation }: FormProps) {
+  const intl = useIntl()
+  const announce = useAnnounce()
   const questions: Question[] = useMemo(() => survey.version.questions, [survey])
   const [answers, setAnswers] = useState<Answers>({})
   const [submitting, setSubmitting] = useState(false)
@@ -154,6 +162,7 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
     setSubmitting(false)
     if (data) {
       setOutcome('done')
+      announce(intl.formatMessage(thanks.body))
       return
     }
     if (response.status === 400 && error?.errors) {
@@ -171,15 +180,12 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
 
   if (outcome === 'done') {
     return (
-      <Stack spacing={2} role="status">
+      <Stack spacing={2}>
         <Typography variant="h5" component="h1">
-          <FormattedMessage id="answer.thanks.title" defaultMessage="Thank you" />
+          <FormattedMessage {...thanks.title} />
         </Typography>
         <Typography>
-          <FormattedMessage
-            id="answer.thanks.body"
-            defaultMessage="Your response has been recorded."
-          />
+          <FormattedMessage {...thanks.body} />
         </Typography>
       </Stack>
     )

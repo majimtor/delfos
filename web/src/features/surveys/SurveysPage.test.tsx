@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import es from '../../i18n/es.json'
+import { AnnouncerProvider } from '../../components/Announcer'
 import { SurveysPage } from './SurveysPage'
 
 const base = {
@@ -102,18 +103,22 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={['/surveys']}>
-          <Routes>
-            <Route path="/surveys" element={<SurveysPage />} />
-            <Route path="/surveys/:surveyId/draft" element={<p>Editor del borrador</p>} />
-          </Routes>
-        </MemoryRouter>
+        <AnnouncerProvider>
+          <MemoryRouter initialEntries={['/surveys']}>
+            <Routes>
+              <Route path="/surveys" element={<SurveysPage />} />
+              <Route path="/surveys/:surveyId/draft" element={<p>Editor del borrador</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AnnouncerProvider>
       </IntlProvider>
     </QueryClientProvider>,
   )
 }
 
 const row = (title: string) => screen.getByText(title).closest('tr')!
+
+const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
 
 describe('SurveysPage', () => {
   beforeEach(() => {
@@ -170,6 +175,8 @@ describe('SurveysPage', () => {
         within(row('Primer borrador')).getByRole('button', { name: 'Cerrar Primer borrador' }),
       ).toBeTruthy(),
     )
+    // The row changed under the cursor; the screen reader hears what happened to which survey.
+    await waitFor(() => expect(announced()).toBe('Primer borrador publicada.'))
   })
 
   it('creates a new version of a published survey and opens its editor', async () => {

@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import es from '../../i18n/es.json'
+import { AnnouncerProvider } from '../../components/Announcer'
 import { AccountsPage } from './AccountsPage'
 
 let isAdmin = true
@@ -96,15 +97,19 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={['/accounts']}>
-          <AccountsPage />
-        </MemoryRouter>
+        <AnnouncerProvider>
+          <MemoryRouter initialEntries={['/accounts']}>
+            <AccountsPage />
+          </MemoryRouter>
+        </AnnouncerProvider>
       </IntlProvider>
     </QueryClientProvider>,
   )
 }
 
 const row = (username: string) => screen.getByText(username).closest('tr')!
+
+const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
 
 describe('AccountsPage', () => {
   beforeEach(() => {
@@ -146,6 +151,7 @@ describe('AccountsPage', () => {
     fireEvent.click(screen.getByLabelText('Administrador'))
     fireEvent.click(screen.getByRole('button', { name: 'Crear la cuenta' }))
     await screen.findByText('Cuenta nueva-gestora creada.')
+    await waitFor(() => expect(announced()).toBe('Cuenta nueva-gestora creada.'))
     expect(createBodies[1]).toEqual({
       username: 'nueva-gestora',
       password: 'a-long-enough-password',
@@ -159,6 +165,7 @@ describe('AccountsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Deshabilitar demo-manager' }))
     await waitFor(() => expect(disabled).toEqual(['m1']))
     await waitFor(() => expect(within(row('demo-manager')).getByText('Deshabilitada')).toBeTruthy())
+    await waitFor(() => expect(announced()).toBe('Cuenta demo-manager deshabilitada.'))
   })
 
   it('tells a manager that accounts are for administrators', async () => {

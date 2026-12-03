@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import es from '../../i18n/es.json'
+import { AnnouncerProvider } from '../../components/Announcer'
 import { EditorPage } from './EditorPage'
 
 let putBodies: Array<Record<string, unknown>> = []
@@ -122,12 +123,14 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={['/surveys/a/draft']}>
-          <Routes>
-            <Route path="/surveys/:surveyId/draft" element={<EditorPage />} />
-            <Route path="/surveys" element={<p>Lista de encuestas</p>} />
-          </Routes>
-        </MemoryRouter>
+        <AnnouncerProvider>
+          <MemoryRouter initialEntries={['/surveys/a/draft']}>
+            <Routes>
+              <Route path="/surveys/:surveyId/draft" element={<EditorPage />} />
+              <Route path="/surveys" element={<p>Lista de encuestas</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AnnouncerProvider>
       </IntlProvider>
     </QueryClientProvider>,
   )
@@ -137,6 +140,8 @@ const question = (name: string) => screen.getByRole('region', { name })
 
 // The editor renders a large tree; under a loaded CI runner the first test exceeds the default 5 s.
 vi.setConfig({ testTimeout: 20_000 })
+
+const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
 
 describe('EditorPage', () => {
   beforeEach(() => {
@@ -167,6 +172,7 @@ describe('EditorPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Elección única' }))
     const added = question('Pregunta 2')
+    await waitFor(() => expect(announced()).toBe('Pregunta 2 añadida: Elección única.'))
     fireEvent.change(within(added).getByLabelText(/Texto de la pregunta/), {
       target: { value: '¿En qué formato lees?' },
     })
@@ -179,6 +185,7 @@ describe('EditorPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
     await screen.findByText('Borrador guardado.')
+    await waitFor(() => expect(announced()).toBe('Borrador guardado.'))
     expect(putBodies).toHaveLength(1)
     const sent = putBodies[0]!.questions as Array<Record<string, unknown>>
     expect(sent).toHaveLength(2)
@@ -324,6 +331,7 @@ describe('EditorPage', () => {
       within(question('Pregunta 1')).getByRole('button', { name: 'Quitar la pregunta 1' }),
     )
     expect(screen.getByText('El borrador todavía no tiene preguntas.')).toBeTruthy()
+    await waitFor(() => expect(announced()).toBe('Pregunta 1 quitada.'))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y publicar' }))
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain(

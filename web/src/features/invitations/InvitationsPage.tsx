@@ -19,12 +19,19 @@ import {
 } from '@mui/material'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { FormattedDate, FormattedMessage, useIntl } from 'react-intl'
+import { useEffect, useRef, useState } from 'react'
+import {
+  FormattedDate,
+  FormattedMessage,
+  defineMessages,
+  useIntl,
+  type MessageDescriptor,
+} from 'react-intl'
 import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { Schemas } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
+import { useAnnounce } from '../../components/announce'
 import { PageSkeleton } from '../../components/PageSkeleton'
 import { PageState } from '../../components/PageState'
 import { ParentLink } from '../../components/ParentLink'
@@ -33,6 +40,18 @@ type Invitation = Schemas['Invitation']
 type CreatedInvitation = Schemas['CreatedInvitation']
 
 const MAX_PER_BATCH = 200
+
+const announcements: Record<'created' | 'revoked' | 'copied' | 'copiedAll', MessageDescriptor> =
+  defineMessages({
+    created: {
+      id: 'invitations.announce.created',
+      defaultMessage:
+        '{count, plural, one {# invitation created; its link is below.} other {# invitations created; the links are below.}}',
+    },
+    revoked: { id: 'invitations.announce.revoked', defaultMessage: 'Invitation {number} revoked.' },
+    copied: { id: 'invitations.announce.copied', defaultMessage: 'Link {number} copied.' },
+    copiedAll: { id: 'invitations.announce.copiedAll', defaultMessage: 'All the links copied.' },
+  })
 
 /** The single-use invitations of a survey: created in batches whose links are shown once, listed with their state, revoked one by one. */
 export function InvitationsPage() {
@@ -43,6 +62,12 @@ export function InvitationsPage() {
   const [created, setCreated] = useState<CreatedInvitation[]>([])
   const [failure, setFailure] = useState<'create' | 'revoke' | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  const announce = useAnnounce()
+  // The links are shown once: the focus goes to their heading as soon as they exist.
+  const newLinks = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (created.length > 0) newLinks.current?.focus()
+  }, [created])
 
   const survey = useQuery({
     queryKey: ['survey', surveyId],
@@ -88,19 +113,23 @@ export function InvitationsPage() {
     onMutate: () => setFailure(null),
     onSuccess: async (items) => {
       setCreated(items)
+      announce(intl.formatMessage(announcements.created, { count: items.length }))
       await queryClient.invalidateQueries({ queryKey: invitationsKey })
     },
     onError: () => setFailure('create'),
   })
   const revoke = useMutation({
-    mutationFn: async (invitationId: string) => {
+    mutationFn: async ({ id: invitationId }: { id: string; number: number }) => {
       const { response } = await api.DELETE('/surveys/{surveyId}/invitations/{invitationId}', {
         params: { path: { surveyId, invitationId } },
       })
       if (!response.ok) throw new Error(`unexpected status ${response.status}`)
     },
     onMutate: () => setFailure(null),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invitationsKey }),
+    onSuccess: (_, { number }) => {
+      announce(intl.formatMessage(announcements.revoked, { number }))
+      return queryClient.invalidateQueries({ queryKey: invitationsKey })
+    },
     onError: () => setFailure('revoke'),
   })
 
@@ -133,10 +162,11 @@ export function InvitationsPage() {
 
   const linkOf = (token: string) =>
     `${window.location.origin}/s/${survey.data.publicId}?invitation=${encodeURIComponent(token)}`
-  const copy = async (text: string, what: string) => {
+  const copy = async (text: string, what: string, announcement: string) => {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(what)
+      announce(announcement)
     } catch {
       setCopied(null)
     }
@@ -217,15 +247,15 @@ export function InvitationsPage() {
         </Stack>
       )}
       {created.length > 0 && (
-        <Paper
-          variant="outlined"
-          component="section"
-          aria-labelledby="new-links"
-          sx={{ p: 2 }}
-          role="status"
-        >
+        <Paper variant="outlined" component="section" aria-labelledby="new-links" sx={{ p: 2 }}>
           <Stack spacing={1}>
-            <Typography id="new-links" variant="subtitle1" component="h2">
+            <Typography
+              id="new-links"
+              variant="subtitle1"
+              component="h2"
+              ref={newLinks}
+              tabIndex={-1}
+            >
               <FormattedMessage
                 id="invitations.newLinks"
                 defaultMessage="New links, shown once: copy them now."
@@ -239,7 +269,13 @@ export function InvitationsPage() {
                   secondaryAction={
                     <IconButton
                       size="small"
-                      onClick={() => void copy(linkOf(item.token), item.id)}
+                      onClick={() =>
+                        void copy(
+                          linkOf(item.token),
+                          item.id,
+                          intl.formatMessage(announcements.copied, { number: index + 1 }),
+                        )
+                      }
                       aria-label={intl.formatMessage(
                         { id: 'invitations.copy', defaultMessage: 'Copy link {number}' },
                         { number: index + 1 },
@@ -262,7 +298,13 @@ export function InvitationsPage() {
             </List>
             <Button
               size="small"
-              onClick={() => void copy(created.map((item) => linkOf(item.token)).join('\n'), 'all')}
+              onClick={() =>
+                void copy(
+                  created.map((item) => linkOf(item.token)).join('\n'),
+                  'all',
+                  intl.formatMessage(announcements.copiedAll),
+                )
+              }
               sx={{ alignSelf: 'flex-start' }}
             >
               <FormattedMessage id="invitations.copyAll" defaultMessage="Copy all the links" />
@@ -335,7 +377,7 @@ export function InvitationsPage() {
                     {invitation.status === 'PENDING' && (
                       <Button
                         size="small"
-                        onClick={() => revoke.mutate(invitation.id)}
+                        onClick={() => revoke.mutate({ id: invitation.id, number: index + 1 })}
                         disabled={revoke.isPending}
                         aria-label={intl.formatMessage(
                           {

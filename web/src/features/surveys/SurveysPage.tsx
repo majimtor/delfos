@@ -37,6 +37,7 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
+import { useAnnounce } from '../../components/announce'
 import { EmptyState } from '../../components/EmptyState'
 import { PageSkeleton } from '../../components/PageSkeleton'
 
@@ -86,6 +87,11 @@ const namedActionMessages: Record<keyof typeof actionMessages, MessageDescriptor
 
 type Failure = keyof typeof failureMessages
 
+const announcements: Record<'publish' | 'close', MessageDescriptor> = defineMessages({
+  publish: { id: 'surveys.announce.published', defaultMessage: '{title} published.' },
+  close: { id: 'surveys.announce.closed', defaultMessage: '{title} closed.' },
+})
+
 export function SurveysPage() {
   const intl = useIntl()
   usePageTitle(intl.formatMessage({ id: 'surveys.title', defaultMessage: 'My surveys' }))
@@ -95,6 +101,7 @@ export function SurveysPage() {
   // Below the medium breakpoint the table has no room for its five columns: one card per survey.
   const compact = useMediaQuery(theme.breakpoints.down('md'))
   const [failure, setFailure] = useState<Failure | null>(null)
+  const announce = useAnnounce()
   const surveys = useInfiniteQuery({
     queryKey: SURVEYS_QUERY_KEY,
     initialPageParam: undefined as string | undefined,
@@ -109,7 +116,14 @@ export function SurveysPage() {
   })
 
   const act = useMutation({
-    mutationFn: async ({ id, action }: { id: string; action: 'publish' | 'close' }) => {
+    mutationFn: async ({
+      id,
+      action,
+    }: {
+      id: string
+      action: 'publish' | 'close'
+      title: string
+    }) => {
       const { data, error, response } = await api.POST(`/surveys/{surveyId}/${action}`, {
         params: { path: { surveyId: id } },
       })
@@ -117,7 +131,10 @@ export function SurveysPage() {
       throw new ActionError(error ?? null, response.status)
     },
     onMutate: () => setFailure(null),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: SURVEYS_QUERY_KEY }),
+    onSuccess: (_, { action, title }) => {
+      announce(intl.formatMessage(announcements[action], { title }))
+      return queryClient.invalidateQueries({ queryKey: SURVEYS_QUERY_KEY })
+    },
     onError: (error) => setFailure(error instanceof ActionError ? error.failure : 'generic'),
   })
 
@@ -164,8 +181,8 @@ export function SurveysPage() {
       survey={survey}
       variant={variant}
       busy={busy}
-      onPublish={() => act.mutate({ id: survey.id, action: 'publish' })}
-      onClose={() => act.mutate({ id: survey.id, action: 'close' })}
+      onPublish={() => act.mutate({ id: survey.id, action: 'publish', title: survey.title })}
+      onClose={() => act.mutate({ id: survey.id, action: 'close', title: survey.title })}
       onNewVersion={() => newVersion.mutate(survey.id)}
     />
   )

@@ -11,11 +11,12 @@ import {
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useReducer, useState } from 'react'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { FormattedMessage, defineMessages, useIntl, type MessageDescriptor } from 'react-intl'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { FieldError, Problem, Schemas, SurveyVersion } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
+import { useAnnounce } from '../../components/announce'
 import { PageState } from '../../components/PageState'
 import { ParentLink } from '../../components/ParentLink'
 import {
@@ -119,6 +120,19 @@ export function EditorPage() {
 
 type Notice = 'saved' | 'saveFailed' | 'state' | null
 
+const announcements: Record<'saved' | 'questionAdded' | 'questionRemoved', MessageDescriptor> =
+  defineMessages({
+    saved: { id: 'editor.saved', defaultMessage: 'Draft saved.' },
+    questionAdded: {
+      id: 'editor.announce.questionAdded',
+      defaultMessage: 'Question {number} added: {type}.',
+    },
+    questionRemoved: {
+      id: 'editor.announce.questionRemoved',
+      defaultMessage: 'Question {number} removed.',
+    },
+  })
+
 interface EditorProps {
   surveyId: string
   survey: Schemas['Survey']
@@ -128,6 +142,7 @@ interface EditorProps {
 /** The questions and options of the draft, saved as a whole with every error shown in place. */
 function DraftEditor({ surveyId, survey, draft }: EditorProps) {
   const intl = useIntl()
+  const announce = useAnnounce()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [state, dispatch] = useReducer(draftReducer, draft, fromVersion)
@@ -174,6 +189,20 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     setServerErrors(null)
     setNotice(null)
     dispatch(action)
+    // The list of questions changes under the cursor; the screen reader hears what happened.
+    if (action.type === 'addQuestion') {
+      announce(
+        intl.formatMessage(announcements.questionAdded, {
+          number: state.questions.length + 1,
+          type: typeLabel(intl, action.questionType),
+        }),
+      )
+    } else if (action.type === 'removeQuestion') {
+      const index = state.questions.findIndex((question) => question.id === action.id)
+      if (index >= 0) {
+        announce(intl.formatMessage(announcements.questionRemoved, { number: index + 1 }))
+      }
+    }
   }
   const mirror = (mode: 'save' | 'publish') => [
     ...validateDetails(details),
@@ -202,6 +231,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
       await queryClient.invalidateQueries({ queryKey: ['surveys'] })
       if (!andPublish) {
         setNotice('saved')
+        announce(intl.formatMessage(announcements.saved))
         return
       }
       await publish.mutateAsync()
@@ -293,9 +323,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
           role={notice === 'saved' ? 'status' : 'alert'}
           onClose={() => setNotice(null)}
         >
-          {notice === 'saved' && (
-            <FormattedMessage id="editor.saved" defaultMessage="Draft saved." />
-          )}
+          {notice === 'saved' && <FormattedMessage {...announcements.saved} />}
           {notice === 'saveFailed' && (
             <FormattedMessage
               id="editor.saveFailed"

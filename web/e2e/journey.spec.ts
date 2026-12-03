@@ -126,7 +126,7 @@ test('a stranger answers the sample survey, then manages it and watches the resu
       .getByRole('link', { name: 'Resultados' })
       .click()
     await expect(page.getByRole('heading', { name: 'Movilidad urbana' })).toBeVisible()
-    const summary = page.getByRole('status').filter({ hasText: 'respuestas' })
+    const summary = page.getByRole('main').getByRole('status').filter({ hasText: 'respuestas' })
     await expect(summary).toContainText('41 respuestas')
     await expectAccessible(page, 'the results page')
 
@@ -206,7 +206,9 @@ test('a manager creates a survey, publishes it with a rule and then a second ver
   await expectAccessible(page, 'the editor')
 
   await page.getByRole('button', { name: 'Guardar el borrador' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Borrador guardado.' })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Borrador guardado.')).toBeVisible()
+  // The confirmation also reaches the live region of the shell, which a screen reader announces.
+  await expect(page.getByRole('status', { name: 'Avisos' })).toHaveText('Borrador guardado.')
   await page.getByRole('button', { name: 'Guardar y publicar' }).click()
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
   const row = page
@@ -287,8 +289,12 @@ test('a manager creates an invited survey and a respondent uses a single-use lin
   await expect(page.getByText('Todavía no hay invitaciones.')).toBeVisible()
   await page.getByLabel('Cuántas').fill('2')
   await page.getByRole('button', { name: 'Crear invitaciones' }).click()
-  const links = page.getByRole('status').filter({ hasText: 'Enlaces nuevos' })
+  const links = page.getByRole('region', { name: /Enlaces nuevos/ })
   await expect(links).toBeVisible()
+  await expect(links.getByRole('heading', { level: 2 })).toBeFocused()
+  await expect(page.getByRole('status', { name: 'Avisos' })).toHaveText(
+    '2 invitaciones creadas; los enlaces están debajo.',
+  )
   await expectAccessible(page, 'the invitations page')
   const link = (await links.locator('code').first().textContent()) ?? ''
   expect(link).toContain('?invitation=')
@@ -328,9 +334,7 @@ test('an administrator creates an account, which works until it is disabled', as
   await page.getByLabel('Usuario').fill('e2e-gestora')
   await page.getByLabel('Contraseña').fill('una-contraseña-larga')
   await page.getByRole('button', { name: 'Crear la cuenta' }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Cuenta e2e-gestora creada.' }),
-  ).toBeVisible()
+  await expect(page.getByRole('main').getByText('Cuenta e2e-gestora creada.')).toBeVisible()
   await expectAccessible(page, 'the accounts page')
   await expect(accounts.getByRole('row', { name: /e2e-gestora/ })).toContainText('Activa')
 

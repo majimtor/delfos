@@ -2,10 +2,17 @@ import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined'
 import { Box, Button, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { FormattedMessage, FormattedTime, useIntl } from 'react-intl'
+import {
+  FormattedMessage,
+  FormattedTime,
+  defineMessages,
+  useIntl,
+  type MessageDescriptor,
+} from 'react-intl'
 import { useParams } from 'react-router'
 import { api, apiBaseUrl } from '../../api/client'
 import { usePageTitle } from '../../app/usePageTitle'
+import { useAnnounce } from '../../components/announce'
 import { PageSkeleton } from '../../components/PageSkeleton'
 import { PageState } from '../../components/PageState'
 import { ParentLink } from '../../components/ParentLink'
@@ -17,6 +24,17 @@ export const RESULTS_POLL_INTERVAL_MS = 5_000
 /** While the event stream is open, polling only guards against a missed event. */
 export const RESULTS_FALLBACK_POLL_INTERVAL_MS = 60_000
 
+const scopeAnnouncements: Record<'version' | 'comparable', MessageDescriptor> = defineMessages({
+  version: {
+    id: 'results.announce.scope.version',
+    defaultMessage: 'Showing only version {number}.',
+  },
+  comparable: {
+    id: 'results.announce.scope.comparable',
+    defaultMessage: 'Showing all the versions.',
+  },
+})
+
 export function ResultsPage({
   pollIntervalMs = RESULTS_POLL_INTERVAL_MS,
 }: {
@@ -26,6 +44,7 @@ export function ResultsPage({
   const surveyId = params.surveyId ?? ''
   const versionNumber = Number(params.versionNumber)
   const [scope, setScope] = useState<Scope>('version')
+  const announce = useAnnounce()
   const survey = useQuery({
     queryKey: ['survey', surveyId],
     queryFn: async () => {
@@ -108,7 +127,15 @@ export function ResultsPage({
       <ToggleButtonGroup
         exclusive
         value={scope}
-        onChange={(_, next: Scope | null) => next && setScope(next)}
+        onChange={(_, next: Scope | null) => {
+          if (!next) return
+          setScope(next)
+          announce(
+            next === 'version'
+              ? intl.formatMessage(scopeAnnouncements.version, { number: versionNumber })
+              : intl.formatMessage(scopeAnnouncements.comparable),
+          )
+        }}
         size="small"
         aria-label={intl.formatMessage({ id: 'results.scope', defaultMessage: 'Results scope' })}
       >
