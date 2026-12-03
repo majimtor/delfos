@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Schemas } from '../../api/types'
 
@@ -33,6 +33,10 @@ export function useResults(
   return useQuery({
     queryKey,
     refetchInterval: pollIntervalMs,
+    // A change of scope or version keeps the results on screen until the others arrive, so that
+    // the controls above them stay mounted and the focus is not lost; the validator below is read
+    // from the cache of this key, never from what is shown.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<Results> => {
       const previous = queryClient.getQueryData<Results>(queryKey)
       const headers = previous?.etag ? { 'If-None-Match': previous.etag } : undefined

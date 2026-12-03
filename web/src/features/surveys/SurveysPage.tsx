@@ -23,6 +23,7 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
+  type ChipProps,
 } from '@mui/material'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -36,6 +37,7 @@ import {
 import { Link, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
+import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
 import { usePageTitle } from '../../app/usePageTitle'
 import { useAnnounce } from '../../components/announce'
 import { EmptyState } from '../../components/EmptyState'
@@ -44,6 +46,8 @@ import { PageSkeleton } from '../../components/PageSkeleton'
 type Survey = Schemas['Survey']
 
 const SURVEYS_QUERY_KEY = ['surveys'] as const
+
+const statusCellId = (surveyId: string) => `survey-status-${surveyId}`
 
 const failureMessages = defineMessages({
   noQuestions: {
@@ -114,6 +118,9 @@ export function SurveysPage() {
     },
     getNextPageParam: (last) => last.nextCursor,
   })
+  // The button pressed goes away with the row's new state; the focus moves to the state cell once
+  // the list shows that state, so the screen reader reads it and not the one before.
+  const focusAfterUpdate = useFocusAfterUpdate(surveys.data)
 
   const act = useMutation({
     mutationFn: async ({
@@ -131,8 +138,15 @@ export function SurveysPage() {
       throw new ActionError(error ?? null, response.status)
     },
     onMutate: () => setFailure(null),
-    onSuccess: (_, { action, title }) => {
+    onSuccess: (_, { id, action, title }) => {
       announce(intl.formatMessage(announcements[action], { title }))
+      const status: Survey['status'] = action === 'publish' ? 'PUBLISHED' : 'CLOSED'
+      focusAfterUpdate(
+        statusCellId(id),
+        (shown) =>
+          shown?.pages.flatMap((page) => page.items).find((survey) => survey.id === id)?.status ===
+          status,
+      )
       return queryClient.invalidateQueries({ queryKey: SURVEYS_QUERY_KEY })
     },
     onError: (error) => setFailure(error instanceof ActionError ? error.failure : 'generic'),
@@ -243,7 +257,7 @@ export function SurveysPage() {
                 <Typography variant="h6" component="h2" lang={survey.language} sx={{ minWidth: 0 }}>
                   {survey.title}
                 </Typography>
-                <StatusChip survey={survey} />
+                <StatusChip survey={survey} id={statusCellId(survey.id)} tabIndex={-1} />
               </Stack>
               <Typography variant="body2" color="textSecondary">
                 <FormattedMessage
@@ -291,7 +305,7 @@ export function SurveysPage() {
               {items.map((survey) => (
                 <TableRow key={survey.id}>
                   <TableCell lang={survey.language}>{survey.title}</TableCell>
-                  <TableCell>
+                  <TableCell id={statusCellId(survey.id)} tabIndex={-1}>
                     <StatusChip survey={survey} />
                   </TableCell>
                   <TableCell align="right">{survey.responseCount}</TableCell>
@@ -439,7 +453,8 @@ function SurveyActions({
   )
 }
 
-function StatusChip({ survey }: { survey: Survey }) {
+/** On a card the chip itself takes the focus after an action; in the table, its cell does. */
+function StatusChip({ survey, ...chip }: { survey: Survey } & Pick<ChipProps, 'id' | 'tabIndex'>) {
   const label =
     survey.status === 'DRAFT' ? (
       <FormattedMessage id="surveys.status.DRAFT" defaultMessage="Draft" />
@@ -450,7 +465,7 @@ function StatusChip({ survey }: { survey: Survey }) {
     )
   const color =
     survey.status === 'PUBLISHED' ? 'success' : survey.status === 'CLOSED' ? 'default' : 'warning'
-  return <Chip size="small" color={color} label={label} />
+  return <Chip size="small" color={color} label={label} {...chip} />
 }
 
 class ActionError extends Error {

@@ -15,6 +15,7 @@ import { FormattedMessage, defineMessages, useIntl, type MessageDescriptor } fro
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { FieldError, Problem, Schemas, SurveyVersion } from '../../api/types'
+import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
 import { usePageTitle } from '../../app/usePageTitle'
 import { useAnnounce } from '../../components/announce'
 import { PageState } from '../../components/PageState'
@@ -28,6 +29,7 @@ import {
   type DraftDefinition,
 } from './draft'
 import { draftErrorMessage } from './errors'
+import { ADD_QUESTION_ID, fieldId, questionHeadingId } from './ids'
 import { typeLabel } from './labels'
 import { QuestionEditor } from './QuestionEditor'
 import { validateDetails, validateDraft, type DraftError, type SurveyDetails } from './validation'
@@ -143,6 +145,7 @@ interface EditorProps {
 function DraftEditor({ surveyId, survey, draft }: EditorProps) {
   const intl = useIntl()
   const announce = useAnnounce()
+  const focusAfterUpdate = useFocusAfterUpdate()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [state, dispatch] = useReducer(draftReducer, draft, fromVersion)
@@ -189,7 +192,8 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     setServerErrors(null)
     setNotice(null)
     dispatch(action)
-    // The list of questions changes under the cursor; the screen reader hears what happened.
+    // The list of questions changes under the cursor: the screen reader hears what happened and
+    // the focus lands on what is there now.
     if (action.type === 'addQuestion') {
       announce(
         intl.formatMessage(announcements.questionAdded, {
@@ -197,10 +201,16 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
           type: typeLabel(intl, action.questionType),
         }),
       )
+      // The new question takes the focus at its text, the first thing to write.
+      focusAfterUpdate(fieldId(`questions[${state.questions.length}].text`))
     } else if (action.type === 'removeQuestion') {
       const index = state.questions.findIndex((question) => question.id === action.id)
       if (index >= 0) {
         announce(intl.formatMessage(announcements.questionRemoved, { number: index + 1 }))
+        // The heading of the question before, or of the next one when the first is removed, or
+        // the button that adds one when none is left.
+        const neighbour = state.questions[index - 1] ?? state.questions[index + 1]
+        focusAfterUpdate(neighbour ? questionHeadingId(neighbour) : ADD_QUESTION_ID)
       }
     }
   }
@@ -218,7 +228,12 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     setAttempted(mode)
     setNotice(null)
     setServerErrors(null)
-    if (mirror(mode).length > 0) return
+    const found = mirror(mode)
+    if (found.length > 0) {
+      // As on the login and the new survey, the focus goes to the first field with an error.
+      focusAfterUpdate(found.map((error) => fieldId(error.path)))
+      return
+    }
     try {
       const trimmed = { title: details.title.trim(), description: details.description.trim() }
       if (trimmed.title !== survey.title || trimmed.description !== (survey.description ?? '')) {
@@ -238,7 +253,9 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
       navigate('/surveys')
     } catch (failure) {
       if (failure instanceof RequestFailed && failure.problem?.code === 'VALIDATION_ERROR') {
-        setServerErrors(failure.problem.errors ?? [])
+        const returned = failure.problem.errors ?? []
+        setServerErrors(returned)
+        focusAfterUpdate(returned.map((error) => fieldId(error.path)))
       } else if (failure instanceof RequestFailed && failure.status === 409) {
         setNotice('state')
       } else {
@@ -251,6 +268,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
   const fieldErrors = (path: string) => {
     const found = errorsAt(path)
     return {
+      id: fieldId(path),
       error: found.length > 0,
       helperText: found.length > 0 ? draftErrorMessage(intl, found[0]!) : undefined,
     }
@@ -371,6 +389,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
       ))}
       <Box>
         <Button
+          id={ADD_QUESTION_ID}
           variant="outlined"
           onClick={(event) => setAddMenu(event.currentTarget)}
           aria-haspopup="menu"

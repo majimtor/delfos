@@ -30,6 +30,7 @@ import {
 import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { Schemas } from '../../api/types'
+import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
 import { usePageTitle } from '../../app/usePageTitle'
 import { useAnnounce } from '../../components/announce'
 import { PageSkeleton } from '../../components/PageSkeleton'
@@ -40,6 +41,8 @@ type Invitation = Schemas['Invitation']
 type CreatedInvitation = Schemas['CreatedInvitation']
 
 const MAX_PER_BATCH = 200
+
+const statusCellId = (invitationId: string) => `invitation-status-${invitationId}`
 
 const announcements: Record<'created' | 'revoked' | 'copied' | 'copiedAll', MessageDescriptor> =
   defineMessages({
@@ -101,6 +104,10 @@ export function InvitationsPage() {
       : null,
   )
 
+  // The revoke button goes away with the row's new state; the focus moves to the state cell once
+  // the table shows it, so the screen reader reads the new state and not the one before.
+  const focusAfterUpdate = useFocusAfterUpdate(invitations.data)
+
   const create = useMutation({
     mutationFn: async (howMany: number) => {
       const { data, response } = await api.POST('/surveys/{surveyId}/invitations', {
@@ -126,8 +133,14 @@ export function InvitationsPage() {
       if (!response.ok) throw new Error(`unexpected status ${response.status}`)
     },
     onMutate: () => setFailure(null),
-    onSuccess: (_, { number }) => {
+    onSuccess: (_, { id, number }) => {
       announce(intl.formatMessage(announcements.revoked, { number }))
+      focusAfterUpdate(
+        statusCellId(id),
+        (shown) =>
+          shown?.pages.flatMap((page) => page.items).find((item) => item.id === id)?.status ===
+          'REVOKED',
+      )
       return queryClient.invalidateQueries({ queryKey: invitationsKey })
     },
     onError: () => setFailure('revoke'),
@@ -361,7 +374,7 @@ export function InvitationsPage() {
                       timeStyle="short"
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell id={statusCellId(invitation.id)} tabIndex={-1}>
                     <StatusChip status={invitation.status} />
                   </TableCell>
                   <TableCell>
