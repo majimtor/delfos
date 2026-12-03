@@ -321,7 +321,10 @@ public repositories, checked 2026-11-10); the two container images built
 on every run, the web's served and looked at, and pushed to the GitHub
 registry from `main`; the end-to-end path with Playwright and axe against
 a locally seeded API. Every gate blocks the merge; none is
-advisory. Releases: `release-please` reads the Conventional Commits on
+advisory. Every job has a time limit of 5 to 30 minutes, about three
+times its slowest ordinary run (measured on 2026-12-03), so that a
+stalled job frees its check in minutes. Releases: `release-please` reads
+the Conventional Commits on
 `main`, keeps a release pull request open with the changelog and the next
 version, and tags the version when that pull request merges; the same
 workflow then attaches the Android APK to the release and tags the two
