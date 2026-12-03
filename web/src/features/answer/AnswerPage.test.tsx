@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import es from '../../i18n/es.json'
+import { AnnouncerProvider } from '../../components/Announcer'
 import { AnswerPage } from './AnswerPage'
 
 /** A fake of the three public operations over one branching survey, enough to drive the page. */
@@ -145,11 +146,13 @@ function renderPage(publicId: string, search = '') {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={[`/s/${publicId}${search}`]}>
-          <Routes>
-            <Route path="/s/:publicId" element={<AnswerPage />} />
-          </Routes>
-        </MemoryRouter>
+        <AnnouncerProvider>
+          <MemoryRouter initialEntries={[`/s/${publicId}${search}`]}>
+            <Routes>
+              <Route path="/s/:publicId" element={<AnswerPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AnnouncerProvider>
       </IntlProvider>
     </QueryClientProvider>,
   )
@@ -163,6 +166,8 @@ async function readySubmitButton() {
   await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
   return button
 }
+
+const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
 
 describe('AnswerPage', () => {
   beforeEach(() => {
@@ -198,6 +203,9 @@ describe('AnswerPage', () => {
     await waitFor(() => expect(screen.getByText('Gracias')).toBeTruthy())
     expect(submitted).toHaveLength(1)
     expect(submitted[0].map((a) => a.questionKey)).toEqual(['owns'])
+    // The thanks appear with their text, which a live region would not read; the shell's does.
+    expect(screen.getByText('Gracias').closest('[role="status"]')).toBeNull()
+    await waitFor(() => expect(announced()).toBe('Tu respuesta ha quedado registrada.'))
   })
 
   it('shows the required error from the server when submitting without an answer', async () => {

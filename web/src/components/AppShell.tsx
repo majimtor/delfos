@@ -27,8 +27,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { MODES, type Mode } from '../app/colorScheme'
+import { usePageTitleValue } from '../app/usePageTitle'
 import { useLogout, useSession } from '../features/auth/session'
 import { useLocale, type Locale } from '../i18n/locale'
+import { AnnouncerProvider } from './Announcer'
 import { BrandMark } from './BrandMark'
 import { SiteFooter } from './SiteFooter'
 
@@ -44,6 +46,7 @@ export function AppShell() {
   // the session go behind a menu.
   const compact = useMediaQuery(theme.breakpoints.down('md'))
   const main = useRef<HTMLDivElement>(null)
+  const pageTitle = usePageTitleValue()
   const firstRender = useRef(true)
   const languageLabel = intl.formatMessage({ id: 'app.language', defaultMessage: 'Language' })
   const languages: Record<Locale, string> = {
@@ -52,7 +55,8 @@ export function AppShell() {
   }
 
   // A single-page application moves the content, not the focus: after each navigation the focus
-  // goes to the main region, so keyboard and screen-reader users start from the new page.
+  // goes to the main region, named after the page, so keyboard and screen-reader users start from
+  // the new page and hear which one it is.
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false
@@ -65,92 +69,98 @@ export function AppShell() {
     logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <a href="#main" className="skip-link">
-        <FormattedMessage id="app.skipToContent" defaultMessage="Skip to content" />
-      </a>
-      <AppBar position="static" color="default" elevation={0} component="header">
-        <Toolbar sx={{ gap: compact ? 0.5 : 1.5 }}>
-          <Typography
-            variant="h6"
-            component={Link}
-            to="/"
-            sx={{
-              flexGrow: 1,
-              color: 'inherit',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 1,
-            }}
-          >
-            <BrandMark />
-            <FormattedMessage id="app.title" defaultMessage="Delfos" />
-          </Typography>
-          {!compact && session.data && (
-            <>
-              <Button component={Link} to="/surveys" color="inherit">
-                <FormattedMessage id="app.nav.surveys" defaultMessage="My surveys" />
-              </Button>
-              {session.data.isAdmin && (
-                <Button component={Link} to="/accounts" color="inherit">
-                  <FormattedMessage id="app.nav.accounts" defaultMessage="Accounts" />
+    <AnnouncerProvider>
+      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <a href="#main" className="skip-link">
+          <FormattedMessage id="app.skipToContent" defaultMessage="Skip to content" />
+        </a>
+        <AppBar position="static" color="default" elevation={0} component="header">
+          <Toolbar sx={{ gap: compact ? 0.5 : 1.5 }}>
+            <Typography
+              variant="h6"
+              component={Link}
+              to="/"
+              sx={{
+                flexGrow: 1,
+                color: 'inherit',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <BrandMark />
+              <FormattedMessage id="app.title" defaultMessage="Delfos" />
+            </Typography>
+            {!compact && session.data && (
+              <>
+                <Button component={Link} to="/surveys" color="inherit">
+                  <FormattedMessage id="app.nav.surveys" defaultMessage="My surveys" />
                 </Button>
-              )}
-              <Typography variant="body2" color="textSecondary">
-                {session.data.username}
-              </Typography>
-              <Button color="inherit" onClick={signOut} disabled={logout.isPending}>
-                <FormattedMessage id="app.nav.logout" defaultMessage="Log out" />
-              </Button>
-            </>
-          )}
-          {compact ? (
-            <RadioMenu
-              id="language"
-              label={languageLabel}
-              icon={<TranslateOutlinedIcon />}
-              options={(['es', 'en'] as const).map((value) => ({ value, name: languages[value] }))}
-              value={locale}
-              onChange={setLocale}
-            />
-          ) : (
-            <FormControl size="small" sx={{ minWidth: 120 }}>
-              <InputLabel id="language-label">{languageLabel}</InputLabel>
-              <Select
-                labelId="language-label"
+                {session.data.isAdmin && (
+                  <Button component={Link} to="/accounts" color="inherit">
+                    <FormattedMessage id="app.nav.accounts" defaultMessage="Accounts" />
+                  </Button>
+                )}
+                <Typography variant="body2" color="textSecondary">
+                  {session.data.username}
+                </Typography>
+                <Button color="inherit" onClick={signOut} disabled={logout.isPending}>
+                  <FormattedMessage id="app.nav.logout" defaultMessage="Log out" />
+                </Button>
+              </>
+            )}
+            {compact ? (
+              <RadioMenu
+                id="language"
                 label={languageLabel}
+                icon={<TranslateOutlinedIcon />}
+                options={(['es', 'en'] as const).map((value) => ({
+                  value,
+                  name: languages[value],
+                }))}
                 value={locale}
-                onChange={(event) => setLocale(event.target.value as Locale)}
-              >
-                <MenuItem value="es">{languages.es}</MenuItem>
-                <MenuItem value="en">{languages.en}</MenuItem>
-              </Select>
-            </FormControl>
-          )}
-          <SchemeMenu />
-          {compact && session.data && (
-            <SessionMenu
-              username={session.data.username}
-              isAdmin={session.data.isAdmin}
-              onSignOut={signOut}
-              signingOut={logout.isPending}
-            />
-          )}
-        </Toolbar>
-      </AppBar>
-      <Container
-        component="main"
-        id="main"
-        ref={main}
-        tabIndex={-1}
-        maxWidth="md"
-        sx={{ py: 4, flexGrow: 1, '&:focus': { outline: 'none' } }}
-      >
-        <Outlet />
-      </Container>
-      <SiteFooter />
-    </Box>
+                onChange={setLocale}
+              />
+            ) : (
+              <FormControl size="small" sx={{ minWidth: 120 }}>
+                <InputLabel id="language-label">{languageLabel}</InputLabel>
+                <Select
+                  labelId="language-label"
+                  label={languageLabel}
+                  value={locale}
+                  onChange={(event) => setLocale(event.target.value as Locale)}
+                >
+                  <MenuItem value="es">{languages.es}</MenuItem>
+                  <MenuItem value="en">{languages.en}</MenuItem>
+                </Select>
+              </FormControl>
+            )}
+            <SchemeMenu />
+            {compact && session.data && (
+              <SessionMenu
+                username={session.data.username}
+                isAdmin={session.data.isAdmin}
+                onSignOut={signOut}
+                signingOut={logout.isPending}
+              />
+            )}
+          </Toolbar>
+        </AppBar>
+        <Container
+          component="main"
+          id="main"
+          ref={main}
+          tabIndex={-1}
+          aria-label={pageTitle ?? undefined}
+          maxWidth="md"
+          sx={{ py: 4, flexGrow: 1, '&:focus': { outline: 'none' } }}
+        >
+          <Outlet />
+        </Container>
+        <SiteFooter />
+      </Box>
+    </AnnouncerProvider>
   )
 }
 

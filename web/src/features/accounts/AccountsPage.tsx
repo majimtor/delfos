@@ -18,11 +18,18 @@ import {
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { FormattedDate, FormattedMessage, useIntl } from 'react-intl'
+import {
+  FormattedDate,
+  FormattedMessage,
+  defineMessages,
+  useIntl,
+  type MessageDescriptor,
+} from 'react-intl'
 import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
 import { PageSkeleton } from '../../components/PageSkeleton'
+import { useAnnounce } from '../../components/announce'
 import { PageState } from '../../components/PageState'
 import { useSession } from '../auth/session'
 
@@ -38,6 +45,11 @@ const USERNAME = /^[a-z0-9][a-z0-9._-]{2,63}$/
 const MIN_PASSWORD = 12
 
 const ACCOUNTS_QUERY_KEY = ['accounts'] as const
+
+const announcements: Record<'created' | 'disabled', MessageDescriptor> = defineMessages({
+  created: { id: 'accounts.new.created', defaultMessage: 'Account {username} created.' },
+  disabled: { id: 'accounts.announce.disabled', defaultMessage: 'Account {username} disabled.' },
+})
 
 class CreateError extends Error {
   readonly problem: Problem | null
@@ -55,6 +67,7 @@ export function AccountsPage() {
   const queryClient = useQueryClient()
   const [created, setCreated] = useState<string | null>(null)
   const [disableFailed, setDisableFailed] = useState(false)
+  const announce = useAnnounce()
   const form = useForm<Fields>({ defaultValues: { username: '', password: '', isAdmin: false } })
   const title = intl.formatMessage({ id: 'accounts.title', defaultMessage: 'Accounts' })
   usePageTitle(title)
@@ -84,6 +97,7 @@ export function AccountsPage() {
     },
     onSuccess: async (account) => {
       setCreated(account.username)
+      announce(intl.formatMessage(announcements.created, { username: account.username }))
       form.reset()
       await queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY })
     },
@@ -97,7 +111,10 @@ export function AccountsPage() {
       return data
     },
     onMutate: () => setDisableFailed(false),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY }),
+    onSuccess: (account) => {
+      announce(intl.formatMessage(announcements.disabled, { username: account.username }))
+      return queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY })
+    },
     onError: () => setDisableFailed(true),
   })
 
@@ -160,11 +177,7 @@ export function AccountsPage() {
           </Typography>
           {created && (
             <Alert severity="success" role="status" onClose={() => setCreated(null)}>
-              <FormattedMessage
-                id="accounts.new.created"
-                defaultMessage="Account {username} created."
-                values={{ username: created }}
-              />
+              <FormattedMessage {...announcements.created} values={{ username: created }} />
             </Alert>
           )}
           {create.isError && (

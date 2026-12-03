@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import es from '../../i18n/es.json'
+import { AnnouncerProvider } from '../../components/Announcer'
 import { InvitationsPage } from './InvitationsPage'
 
 let invitations: Array<Record<string, unknown>> = []
@@ -77,15 +78,19 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <MemoryRouter initialEntries={['/surveys/a/invitations']}>
-          <Routes>
-            <Route path="/surveys/:surveyId/invitations" element={<InvitationsPage />} />
-          </Routes>
-        </MemoryRouter>
+        <AnnouncerProvider>
+          <MemoryRouter initialEntries={['/surveys/a/invitations']}>
+            <Routes>
+              <Route path="/surveys/:surveyId/invitations" element={<InvitationsPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AnnouncerProvider>
       </IntlProvider>
     </QueryClientProvider>,
   )
 }
+
+const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
 
 describe('InvitationsPage', () => {
   beforeEach(() => {
@@ -116,15 +121,25 @@ describe('InvitationsPage', () => {
 
     fireEvent.change(screen.getByLabelText('Cuántas'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear invitaciones' }))
-    const links = await screen.findByRole('status')
+    // The new links are a plain section, so that a screen reader walks into its buttons; the
+    // focus lands on its heading and the shell announces the count.
+    const links = await screen.findByRole('region', { name: /Enlaces nuevos/ })
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(links).getByRole('heading', { level: 2 })),
+    )
+    await waitFor(() =>
+      expect(announced()).toBe('2 invitaciones creadas; los enlaces están debajo.'),
+    )
     expect(createBodies).toEqual([{ count: 2 }])
     expect(within(links).getByText(/\/s\/pub-aaaaaaaa\?invitation=tok1$/)).toBeTruthy()
     expect(within(links).getByText(/invitation=tok2$/)).toBeTruthy()
     fireEvent.click(within(links).getByRole('button', { name: 'Copiar el enlace 1' }))
     await waitFor(() => expect(written).toEqual([expect.stringMatching(/invitation=tok1$/)]))
+    await waitFor(() => expect(announced()).toBe('Enlace 1 copiado.'))
     fireEvent.click(within(links).getByRole('button', { name: /Copiar todos los enlaces/ }))
     await waitFor(() => expect(written).toHaveLength(2))
     expect(written[1]!.split('\n')).toHaveLength(2)
+    await waitFor(() => expect(announced()).toBe('Todos los enlaces copiados.'))
     await waitFor(() =>
       expect(
         within(screen.getByRole('table', { name: 'Invitaciones' })).getAllByText('Pendiente'),
@@ -137,6 +152,7 @@ describe('InvitationsPage', () => {
       }),
     )
     await waitFor(() => expect(revoked).toEqual(['i2']))
+    await waitFor(() => expect(announced()).toBe('Invitación 4 revocada.'))
     await waitFor(() =>
       expect(
         within(screen.getByRole('table', { name: 'Invitaciones' })).getByText('Revocada'),
