@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/majimtor/delfos/compare/v1.8.0...v1.8.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web:** announce confirmations and name the main region for screen readers ([#131](https://github.com/majimtor/delfos/issues/131)) ([f45f91d](https://github.com/majimtor/delfos/commit/f45f91d041ef36f8898502000c40442016c7c4b2))
+* **web:** name the actions and tables for screen readers, title the error states ([#128](https://github.com/majimtor/delfos/issues/128)) ([d54521e](https://github.com/majimtor/delfos/commit/d54521e97c7f100c954bddaf2c68f69f2047901f))
+
 ## [1.8.0](https://github.com/majimtor/delfos/compare/v1.7.0...v1.8.0) (2026-11-26)
 
 
