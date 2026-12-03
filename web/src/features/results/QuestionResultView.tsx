@@ -286,43 +286,56 @@ function TextAnswers({
     },
     getNextPageParam: (last) => last.nextCursor,
   })
-  if (!open) {
-    return (
-      <Button size="small" onClick={() => setOpen(true)} sx={{ mt: 1 }}>
-        <FormattedMessage id="results.showAnswers" defaultMessage="Show the answers" />
-      </Button>
-    )
-  }
   const items = answers.data?.pages.flatMap((page) => page.items) ?? []
+  const listId = `answers-${questionKey}`
   return (
-    <Stack
-      spacing={1}
-      sx={{ mt: 1 }}
-      component="ul"
-      aria-label={intl.formatMessage(
-        { id: 'results.answersList', defaultMessage: 'Answers to: {question}' },
-        { question: questionText },
-      )}
-      style={{ listStyle: 'none', paddingLeft: 0 }}
-    >
-      {items.map((item) => (
-        <Typography key={item.responseId} component="li" variant="body2" lang={language}>
-          {item.answer.text}{' '}
-          <Typography component="span" variant="caption" color="textSecondary">
-            <FormattedDate value={item.submittedAt} dateStyle="short" timeStyle="short" />
-          </Typography>
-        </Typography>
-      ))}
-      {answers.hasNextPage && (
-        <Button
-          size="small"
-          onClick={() => void answers.fetchNextPage()}
-          disabled={answers.isFetchingNextPage}
-          sx={{ alignSelf: 'flex-start' }}
+    <>
+      {/* The button stays where it is and says what it does now, so the focus has somewhere to be. */}
+      <Button
+        size="small"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        sx={{ mt: 1 }}
+      >
+        {open ? (
+          <FormattedMessage id="results.hideAnswers" defaultMessage="Hide the answers" />
+        ) : (
+          <FormattedMessage id="results.showAnswers" defaultMessage="Show the answers" />
+        )}
+      </Button>
+      {open && (
+        <Stack
+          id={listId}
+          spacing={1}
+          sx={{ mt: 1 }}
+          component="ul"
+          aria-label={intl.formatMessage(
+            { id: 'results.answersList', defaultMessage: 'Answers to: {question}' },
+            { question: questionText },
+          )}
+          style={{ listStyle: 'none', paddingLeft: 0 }}
         >
-          <FormattedMessage id="surveys.loadMore" defaultMessage="Load more" />
-        </Button>
+          {items.map((item) => (
+            <Typography key={item.responseId} component="li" variant="body2" lang={language}>
+              {item.answer.text}{' '}
+              <Typography component="span" variant="caption" color="textSecondary">
+                <FormattedDate value={item.submittedAt} dateStyle="short" timeStyle="short" />
+              </Typography>
+            </Typography>
+          ))}
+          {answers.hasNextPage && (
+            <Button
+              size="small"
+              onClick={() => void answers.fetchNextPage()}
+              disabled={answers.isFetchingNextPage}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              <FormattedMessage id="surveys.loadMore" defaultMessage="Load more" />
+            </Button>
+          )}
+        </Stack>
       )}
-    </Stack>
+    </>
   )
 }

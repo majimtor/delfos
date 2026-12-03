@@ -158,6 +158,14 @@ describe('InvitationsPage', () => {
         within(screen.getByRole('table', { name: 'Invitaciones' })).getByText('Revocada'),
       ).toBeTruthy(),
     )
+    // The revoke button went away with the row: the focus lands on the state cell of that row.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(screen.getByRole('table', { name: 'Invitaciones' }))
+          .getByText('Revocada')
+          .closest('td'),
+      ),
+    )
   })
 
   it('explains that an anonymous survey takes no invitations', async () => {

@@ -27,6 +27,7 @@ import {
 } from 'react-intl'
 import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
+import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
 import { usePageTitle } from '../../app/usePageTitle'
 import { PageSkeleton } from '../../components/PageSkeleton'
 import { useAnnounce } from '../../components/announce'
@@ -45,6 +46,8 @@ const USERNAME = /^[a-z0-9][a-z0-9._-]{2,63}$/
 const MIN_PASSWORD = 12
 
 const ACCOUNTS_QUERY_KEY = ['accounts'] as const
+
+const statusCellId = (accountId: string) => `account-status-${accountId}`
 
 const announcements: Record<'created' | 'disabled', MessageDescriptor> = defineMessages({
   created: { id: 'accounts.new.created', defaultMessage: 'Account {username} created.' },
@@ -86,6 +89,9 @@ export function AccountsPage() {
     },
     getNextPageParam: (last) => last.nextCursor,
   })
+  // The disable button goes away with the row's new state; the focus moves to the state cell once
+  // the table shows it, so the screen reader reads the new state and not the one before.
+  const focusAfterUpdate = useFocusAfterUpdate(accounts.data)
 
   const create = useMutation({
     mutationFn: async (fields: Fields) => {
@@ -113,6 +119,12 @@ export function AccountsPage() {
     onMutate: () => setDisableFailed(false),
     onSuccess: (account) => {
       announce(intl.formatMessage(announcements.disabled, { username: account.username }))
+      focusAfterUpdate(
+        statusCellId(account.id),
+        (shown) =>
+          shown?.pages.flatMap((page) => page.items).find((item) => item.id === account.id)
+            ?.status === 'DISABLED',
+      )
       return queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY })
     },
     onError: () => setDisableFailed(true),
@@ -287,7 +299,7 @@ export function AccountsPage() {
                       <FormattedMessage id="accounts.role.MANAGER" defaultMessage="Manager" />
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell id={statusCellId(account.id)} tabIndex={-1}>
                     <Chip
                       size="small"
                       color={account.status === 'ACTIVE' ? 'success' : 'default'}

@@ -24,6 +24,7 @@ import {
   type VisibilityRule,
 } from './draft'
 import { draftErrorMessage } from './errors'
+import { fieldId, questionHeadingId } from './ids'
 import { typeLabel } from './labels'
 import { RuleEditor } from './RuleEditor'
 import type { DraftError } from './validation'
@@ -51,10 +52,11 @@ export function QuestionEditor({
   const intl = useIntl()
   const number = index + 1
   const path = `questions[${index}]`
-  const headingId = `${question.id}-heading`
+  const headingId = questionHeadingId(question)
   const helper = (field: string) => {
     const errors = errorsAt(`${path}.${field}`)
     return {
+      id: fieldId(`${path}.${field}`),
       error: errors.length > 0,
       helperText: errors.length > 0 ? draftErrorMessage(intl, errors[0]!) : undefined,
     }
@@ -83,7 +85,7 @@ export function QuestionEditor({
     <Paper component="section" variant="outlined" aria-labelledby={headingId} sx={{ p: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography id={headingId} variant="h6" component="h2" sx={{ flexGrow: 1 }}>
+          <Typography id={headingId} variant="h6" component="h2" tabIndex={-1} sx={{ flexGrow: 1 }}>
             <FormattedMessage
               id="editor.question.heading"
               defaultMessage="Question {number}"

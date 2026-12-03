@@ -177,6 +177,13 @@ describe('SurveysPage', () => {
     )
     // The row changed under the cursor; the screen reader hears what happened to which survey.
     await waitFor(() => expect(announced()).toBe('Primer borrador publicada.'))
+    // The publish button went away with the row: the focus lands on the state cell, which reads
+    // the new state.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(row('Primer borrador')).getByText('Publicada').closest('td'),
+      ),
+    )
   })
 
   it('creates a new version of a published survey and opens its editor', async () => {

@@ -18,6 +18,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from 'react-intl'
 import type { DraftAction, DraftQuestion, VisibilityRule } from './draft'
 import { draftErrorMessage } from './errors'
+import { fieldId } from './ids'
 import {
   operatorsFor,
   shapeOf,
@@ -216,6 +217,7 @@ function ConditionRow({
   const helper = (field: string, prefix = false) => {
     const errors = errorsAt(`${path}.${field}`, prefix)
     return {
+      id: fieldId(`${path}.${field}`),
       error: errors.length > 0,
       helperText: errors.length > 0 ? draftErrorMessage(intl, errors[0]!) : undefined,
     }
@@ -319,17 +321,20 @@ interface ValueProps {
   condition: Condition
   source: DraftQuestion | undefined
   setValue: (value: ConditionValue | undefined) => void
+  /** The id of the control that takes the focus when the value has an error; the first one of a range. */
+  id: string
   error: boolean
   helperText: string | undefined
 }
 
-function ValueControl({ condition, source, setValue, error, helperText }: ValueProps) {
+function ValueControl({ condition, source, setValue, id, error, helperText }: ValueProps) {
   const intl = useIntl()
   const value = condition.value
   const options = source?.options ?? []
   const optionText = (key: string) => options.find((o) => o.key === key)?.label || key
   const numberField = (label: string, field: 'number' | 'min' | 'max') => (
     <TextField
+      id={field === 'max' ? undefined : id}
       label={label}
       type="number"
       size="small"
@@ -353,6 +358,7 @@ function ValueControl({ condition, source, setValue, error, helperText }: ValueP
       return (
         <TextField
           select
+          id={id}
           size="small"
           label={intl.formatMessage({ id: 'rules.option', defaultMessage: 'Option' })}
           value={value?.optionKey ?? ''}
@@ -372,6 +378,8 @@ function ValueControl({ condition, source, setValue, error, helperText }: ValueP
       const chosen = value?.optionKeys ?? []
       return (
         <FormGroup
+          id={id}
+          tabIndex={-1}
           role="group"
           aria-label={intl.formatMessage({ id: 'rules.options', defaultMessage: 'Options' })}
         >

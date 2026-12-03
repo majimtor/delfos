@@ -261,21 +261,36 @@ describe('ResultsPage', () => {
   it('lists the text answers on demand', async () => {
     renderPage()
     await screen.findByText('Colores')
-    fireEvent.click(screen.getByRole('button', { name: 'Ver las contestaciones' }))
+    const toggle = screen.getByRole('button', { name: 'Ver las contestaciones' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    toggle.focus()
+    fireEvent.click(toggle)
     await waitFor(() => expect(screen.getByText(/Segunda nota/)).toBeTruthy())
     // The list is named after the question's text, not its key.
     expect(screen.getByRole('list', { name: /^Contestaciones a: .+/ })).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'note' })).toBeNull()
+    // The button stays under the cursor and says what it does now, instead of going away.
+    expect(document.activeElement).toBe(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.textContent).toBe('Ocultar las contestaciones')
+    fireEvent.click(toggle)
+    expect(screen.queryByRole('list', { name: /^Contestaciones a: .+/ })).toBeNull()
   })
 
   it('keeps each query its own validator when the scope changes', async () => {
     renderPage()
     await screen.findByText('Colores')
     await waitFor(() => expect(etagsReceived).toContain('"v1-3"'))
-    expect(screen.getByRole('group', { name: 'Ámbito de los resultados' })).toBeTruthy()
+    const group = screen.getByRole('group', { name: 'Ámbito de los resultados' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Todas las versiones' }))
+    const all = screen.getByRole('button', { name: 'Todas las versiones' })
+    all.focus()
+    fireEvent.click(all)
     await waitFor(() => expect(screen.getByText('Versiones 1, 2')).toBeTruthy())
+    // The results on screen stayed while the other scope loaded: the group of buttons was never
+    // unmounted, and the focus is still on the button pressed.
+    expect(screen.getByRole('group', { name: 'Ámbito de los resultados' })).toBe(group)
+    expect(document.activeElement).toBe(all)
     // The first request of the other scope must not carry the validator of this one.
     expect(comparableEtagsReceived[0]).toBeNull()
     await waitFor(() => expect(comparableEtagsReceived).toContain('"all-3"'))

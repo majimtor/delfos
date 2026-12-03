@@ -200,6 +200,7 @@
   "results.answersList": "Contestaciones a: {question}",
   "results.export": "CSV, descargar las respuestas de la versión {number}",
   "results.exportXlsx": "Excel, descargar las respuestas de la versión {number}",
+  "results.hideAnswers": "Ocultar las contestaciones",
   "results.live": "en directo",
   "results.loadFailed": "No se han podido cargar los resultados.",
   "results.loading": "Cargando los resultados",
