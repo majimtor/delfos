@@ -259,12 +259,16 @@ describe('ResultsPage', () => {
     await screen.findByText('Colores')
     fireEvent.click(screen.getByRole('button', { name: 'Ver las contestaciones' }))
     await waitFor(() => expect(screen.getByText(/Segunda nota/)).toBeTruthy())
+    // The list is named after the question's text, not its key.
+    expect(screen.getByRole('list', { name: /^Contestaciones a: .+/ })).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'note' })).toBeNull()
   })
 
   it('keeps each query its own validator when the scope changes', async () => {
     renderPage()
     await screen.findByText('Colores')
     await waitFor(() => expect(etagsReceived).toContain('"v1-3"'))
+    expect(screen.getByRole('group', { name: 'Ámbito de los resultados' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Todas las versiones' }))
     await waitFor(() => expect(screen.getByText('Versiones 1, 2')).toBeTruthy())

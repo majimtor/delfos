@@ -1,7 +1,7 @@
 import { Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { FormattedDate, FormattedMessage, FormattedNumber } from 'react-intl'
+import { FormattedDate, FormattedMessage, FormattedNumber, useIntl } from 'react-intl'
 import { api } from '../../api/client'
 import type { QuestionResult } from './useResults'
 
@@ -77,6 +77,7 @@ export function QuestionResultView({
             surveyId={surveyId}
             versionNumber={versionNumber}
             questionKey={result.key}
+            questionText={result.text}
             language={language}
           />
         )}
@@ -255,13 +256,16 @@ function TextAnswers({
   surveyId,
   versionNumber,
   questionKey,
+  questionText,
   language,
 }: {
   surveyId: string
   versionNumber: number
   questionKey: string
+  questionText: string
   language: string
 }) {
+  const intl = useIntl()
   const [open, setOpen] = useState(false)
   const answers = useInfiniteQuery({
     queryKey: ['answers', surveyId, versionNumber, questionKey],
@@ -295,7 +299,10 @@ function TextAnswers({
       spacing={1}
       sx={{ mt: 1 }}
       component="ul"
-      aria-label={questionKey}
+      aria-label={intl.formatMessage(
+        { id: 'results.answersList', defaultMessage: 'Answers to: {question}' },
+        { question: questionText },
+      )}
       style={{ listStyle: 'none', paddingLeft: 0 }}
     >
       {items.map((item) => (

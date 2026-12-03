@@ -1,4 +1,6 @@
-import { createTheme } from '@mui/material'
+import { createTheme, type ThemeOptions } from '@mui/material'
+import { enUS, esES } from '@mui/material/locale'
+import type { Locale } from '../i18n/locale'
 import { SCHEME_ATTRIBUTE } from './colorScheme'
 
 /**
@@ -8,7 +10,7 @@ import { SCHEME_ATTRIBUTE } from './colorScheme'
  * pair reaches the 4.5:1 that WCAG AA asks; theme.test.ts checks it. Keyboard focus keeps a
  * visible ring on every button-like control, where the ripple alone is easy to miss.
  */
-export const theme = createTheme({
+const options: ThemeOptions = {
   cssVariables: { colorSchemeSelector: SCHEME_ATTRIBUTE, cssVarPrefix: 'delfos' },
   colorSchemes: {
     light: {
@@ -131,4 +133,14 @@ export const theme = createTheme({
       styleOverrides: { root: { height: 8, borderRadius: 999 }, bar: { borderRadius: 999 } },
     },
   },
-})
+}
+
+export const theme = createTheme(options)
+
+// The texts MUI brings of its own (the close button of an alert, for one) in each language.
+const locales: Record<Locale, object> = { es: esES, en: enUS }
+
+/** The theme with MUI's own texts in the language of the interface. */
+export function themeFor(locale: Locale) {
+  return createTheme(options, locales[locale])
+}

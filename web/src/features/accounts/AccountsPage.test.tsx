@@ -155,6 +155,7 @@ describe('AccountsPage', () => {
       expect(within(row('nueva-gestora')).getByText('Administrador')).toBeTruthy(),
     )
 
+    expect(screen.getByRole('table', { name: 'Cuentas' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Deshabilitar demo-manager' }))
     await waitFor(() => expect(disabled).toEqual(['m1']))
     await waitFor(() => expect(within(row('demo-manager')).getByText('Deshabilitada')).toBeTruthy())
@@ -165,5 +166,7 @@ describe('AccountsPage', () => {
     renderPage()
     await screen.findByText('Solo un administrador gestiona las cuentas.')
     expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Cuentas' })).toBeTruthy()
+    expect(document.title).toBe('Cuentas · Delfos')
   })
 })

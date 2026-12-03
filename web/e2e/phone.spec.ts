@@ -34,7 +34,7 @@ test('a manager uses the surveys list and the menu on a phone', async ({ page })
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
 
   // Cards, not a table, each with its state and its actions as text buttons.
-  const list = page.getByRole('list', { name: 'surveys' })
+  const list = page.getByRole('list', { name: 'Encuestas' })
   await expect(list).toBeVisible()
   const mobility = list.getByRole('listitem').filter({ hasText: 'Movilidad urbana' })
   await expect(mobility).toContainText('Publicada')

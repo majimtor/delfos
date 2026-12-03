@@ -25,8 +25,9 @@ import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { Schemas } from '../../api/types'
 import { usePageTitle } from '../../app/usePageTitle'
-import { ParentLink } from '../../components/ParentLink'
 import { PageSkeleton } from '../../components/PageSkeleton'
+import { PageState } from '../../components/PageState'
+import { ParentLink } from '../../components/ParentLink'
 
 type Invitation = Schemas['Invitation']
 type CreatedInvitation = Schemas['CreatedInvitation']
@@ -67,7 +68,7 @@ export function InvitationsPage() {
     getNextPageParam: (last) => last.nextCursor,
   })
   usePageTitle(
-    survey.data
+    survey.data && invitations.data
       ? intl.formatMessage(
           { id: 'invitations.pageTitle', defaultMessage: 'Invitations of {title}' },
           { title: survey.data.title },
@@ -115,12 +116,18 @@ export function InvitationsPage() {
   }
   if (survey.isError || invitations.isError) {
     return (
-      <Alert severity="error">
+      <PageState
+        title={intl.formatMessage({
+          id: 'invitations.unavailable',
+          defaultMessage: 'Invitations unavailable',
+        })}
+        severity="error"
+      >
         <FormattedMessage
           id="invitations.loadFailed"
           defaultMessage="The invitations could not be loaded."
         />
-      </Alert>
+      </PageState>
     )
   }
 
@@ -275,9 +282,18 @@ export function InvitationsPage() {
         </Typography>
       ) : (
         <TableContainer>
-          <Table size="small" aria-label="invitations">
+          <Table
+            size="small"
+            aria-label={intl.formatMessage({
+              id: 'invitations.title',
+              defaultMessage: 'Invitations',
+            })}
+          >
             <TableHead>
               <TableRow>
+                <TableCell>
+                  <FormattedMessage id="invitations.column.number" defaultMessage="No." />
+                </TableCell>
                 <TableCell>
                   <FormattedMessage id="invitations.column.created" defaultMessage="Created" />
                 </TableCell>
@@ -293,8 +309,9 @@ export function InvitationsPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {items.map((invitation) => (
+              {items.map((invitation, index) => (
                 <TableRow key={invitation.id}>
+                  <TableCell>{index + 1}</TableCell>
                   <TableCell>
                     <FormattedDate
                       value={invitation.createdAt}
@@ -320,6 +337,13 @@ export function InvitationsPage() {
                         size="small"
                         onClick={() => revoke.mutate(invitation.id)}
                         disabled={revoke.isPending}
+                        aria-label={intl.formatMessage(
+                          {
+                            id: 'invitations.revokeNamed',
+                            defaultMessage: 'Revoke invitation {number}',
+                          },
+                          { number: index + 1 },
+                        )}
                       >
                         <FormattedMessage id="invitations.revoke" defaultMessage="Revoke" />
                       </Button>

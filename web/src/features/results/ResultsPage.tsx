@@ -1,13 +1,5 @@
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined'
-import {
-  Alert,
-  Box,
-  Button,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
+import { Box, Button, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { FormattedMessage, FormattedTime, useIntl } from 'react-intl'
@@ -15,6 +7,7 @@ import { useParams } from 'react-router'
 import { api, apiBaseUrl } from '../../api/client'
 import { usePageTitle } from '../../app/usePageTitle'
 import { PageSkeleton } from '../../components/PageSkeleton'
+import { PageState } from '../../components/PageState'
 import { ParentLink } from '../../components/ParentLink'
 import { QuestionResultView } from './QuestionResultView'
 import { useResults, type Scope } from './useResults'
@@ -52,7 +45,7 @@ export function ResultsPage({
   )
   const intl = useIntl()
   usePageTitle(
-    survey.data
+    survey.data && results.data
       ? intl.formatMessage(
           { id: 'results.pageTitle', defaultMessage: 'Results of {title}' },
           { title: survey.data.title },
@@ -70,12 +63,18 @@ export function ResultsPage({
   }
   if (survey.isError || results.isError) {
     return (
-      <Alert severity="error">
+      <PageState
+        title={intl.formatMessage({
+          id: 'results.unavailable',
+          defaultMessage: 'Results unavailable',
+        })}
+        severity="error"
+      >
         <FormattedMessage
           id="results.loadFailed"
           defaultMessage="The results could not be loaded."
         />
-      </Alert>
+      </PageState>
     )
   }
 
@@ -111,7 +110,7 @@ export function ResultsPage({
         value={scope}
         onChange={(_, next: Scope | null) => next && setScope(next)}
         size="small"
-        aria-label="scope"
+        aria-label={intl.formatMessage({ id: 'results.scope', defaultMessage: 'Results scope' })}
       >
         <ToggleButton value="version">
           <FormattedMessage

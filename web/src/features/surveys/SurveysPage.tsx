@@ -26,7 +26,13 @@ import {
 } from '@mui/material'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { FormattedDate, FormattedMessage, defineMessages, useIntl } from 'react-intl'
+import {
+  FormattedDate,
+  FormattedMessage,
+  defineMessages,
+  useIntl,
+  type MessageDescriptor,
+} from 'react-intl'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { Problem, Schemas } from '../../api/types'
@@ -62,6 +68,20 @@ const actionMessages = defineMessages({
   results: { id: 'surveys.action.results', defaultMessage: 'Results' },
   invitations: { id: 'surveys.action.invitations', defaultMessage: 'Invitations' },
   answerLink: { id: 'surveys.action.answerLink', defaultMessage: 'Public link' },
+})
+
+/** The same actions with the survey's title, so a screen reader tells the rows apart out of context. */
+const namedActionMessages: Record<keyof typeof actionMessages, MessageDescriptor> = defineMessages({
+  edit: { id: 'surveys.action.editNamed', defaultMessage: 'Edit the draft of {title}' },
+  publish: { id: 'surveys.action.publishNamed', defaultMessage: 'Publish {title}' },
+  newVersion: { id: 'surveys.action.newVersionNamed', defaultMessage: 'New version of {title}' },
+  close: { id: 'surveys.action.closeNamed', defaultMessage: 'Close {title}' },
+  results: { id: 'surveys.action.resultsNamed', defaultMessage: 'Results of {title}' },
+  invitations: { id: 'surveys.action.invitationsNamed', defaultMessage: 'Invitations of {title}' },
+  answerLink: {
+    id: 'surveys.action.answerLinkNamed',
+    defaultMessage: 'Public link of {title} (opens in a new tab)',
+  },
 })
 
 type Failure = keyof typeof failureMessages
@@ -138,6 +158,7 @@ export function SurveysPage() {
   }
   const items: Survey[] = surveys.data.pages.flatMap((page) => page.items)
   const busy = act.isPending || newVersion.isPending
+  const listName = intl.formatMessage({ id: 'surveys.list', defaultMessage: 'Surveys' })
   const actionsOf = (survey: Survey, variant: 'icons' | 'text') => (
     <SurveyActions
       survey={survey}
@@ -187,7 +208,7 @@ export function SurveysPage() {
         <Stack
           component="ul"
           spacing={2}
-          aria-label="surveys"
+          aria-label={listName}
           sx={{ listStyle: 'none', m: 0, p: 0 }}
         >
           {items.map((survey) => (
@@ -229,7 +250,7 @@ export function SurveysPage() {
         </Stack>
       ) : (
         <TableContainer>
-          <Table size="small" aria-label="surveys">
+          <Table size="small" aria-label={listName}>
             <TableHead>
               <TableRow>
                 <TableCell>
@@ -283,9 +304,9 @@ export function SurveysPage() {
 }
 
 /**
- * The actions a survey allows in its state. In the table they are icon buttons with a tooltip and
- * an accessible name, so a row stays one line; on a card they are text buttons, since a touch
- * screen shows no tooltip.
+ * The actions a survey allows in its state. In the table they are icon buttons with a tooltip, so a
+ * row stays one line; on a card they are text buttons, since a touch screen shows no tooltip. Both
+ * carry the survey's title in their accessible name: a screen reader's list of buttons has no rows.
  */
 function SurveyActions({
   survey,
@@ -363,6 +384,7 @@ function SurveyActions({
     >
       {actions.map(({ key, icon, to, onClick, external }) => {
         const label = intl.formatMessage(actionMessages[key])
+        const name = intl.formatMessage(namedActionMessages[key], { title: survey.title })
         const linkProps = to
           ? { component: Link, to, ...(external ? { target: '_blank', rel: 'noopener' } : {}) }
           : {}
@@ -370,7 +392,7 @@ function SurveyActions({
           return (
             <Tooltip key={key} title={label}>
               <IconButton
-                aria-label={label}
+                aria-label={name}
                 size="small"
                 color="primary"
                 onClick={onClick}
@@ -386,6 +408,7 @@ function SurveyActions({
           <Button
             key={key}
             size="small"
+            aria-label={name}
             startIcon={icon}
             onClick={onClick}
             disabled={Boolean(onClick) && busy}

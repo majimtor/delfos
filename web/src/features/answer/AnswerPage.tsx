@@ -1,11 +1,12 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, defineMessages, useIntl } from 'react-intl'
 import { useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { usePageTitle } from '../../app/usePageTitle'
 import type { PublicSurvey, Question } from '../../api/types'
+import { PageState } from '../../components/PageState'
 import {
   answersToSend,
   attributeErrors,
@@ -21,6 +22,7 @@ type Refusal = 'INVITATION_REQUIRED' | 'INVITATION_INVALID' | 'INVITATION_USED'
 const REFUSALS: Refusal[] = ['INVITATION_REQUIRED', 'INVITATION_INVALID', 'INVITATION_USED']
 
 export function AnswerPage() {
+  const intl = useIntl()
   const { publicId = '' } = useParams()
   const [params] = useSearchParams()
   // The invitation travels in the link the respondent received; an anonymous survey ignores it.
@@ -37,7 +39,7 @@ export function AnswerPage() {
       return data
     },
   })
-  usePageTitle(typeof survey.data === 'object' ? survey.data?.title : undefined)
+  usePageTitle(typeof survey.data === 'object' && survey.data ? survey.data.title : null)
 
   if (survey.isPending) {
     return (
@@ -51,25 +53,56 @@ export function AnswerPage() {
   }
   if (survey.isError) {
     return (
-      <Alert severity="error">
+      <PageState
+        title={intl.formatMessage({
+          id: 'answer.unavailable',
+          defaultMessage: 'Survey unavailable',
+        })}
+        severity="error"
+      >
         <FormattedMessage id="answer.failed" defaultMessage="The survey could not be loaded." />
-      </Alert>
+      </PageState>
     )
   }
   if (survey.data === null) {
     return (
-      <Alert severity="warning">
+      <PageState
+        title={intl.formatMessage({
+          id: 'answer.notFound.title',
+          defaultMessage: 'Survey not found',
+        })}
+        severity="warning"
+      >
         <FormattedMessage id="answer.notFound" defaultMessage="This survey does not exist." />
-      </Alert>
+      </PageState>
     )
   }
   if (typeof survey.data === 'string') return <InvitationRefused code={survey.data} />
   return <SurveyForm publicId={publicId} survey={survey.data} invitation={invitation} />
 }
 
+const refusalTitles = defineMessages({
+  INVITATION_REQUIRED: {
+    id: 'answer.invitation.required.title',
+    defaultMessage: 'Invitation required',
+  },
+  INVITATION_INVALID: {
+    id: 'answer.invitation.invalid.title',
+    defaultMessage: 'Invitation not valid',
+  },
+  INVITATION_USED: {
+    id: 'answer.invitation.used.title',
+    defaultMessage: 'Invitation already used',
+  },
+})
+
 function InvitationRefused({ code }: { code: Refusal }) {
+  const intl = useIntl()
   return (
-    <Alert severity={code === 'INVITATION_REQUIRED' ? 'info' : 'warning'}>
+    <PageState
+      title={intl.formatMessage(refusalTitles[code])}
+      severity={code === 'INVITATION_REQUIRED' ? 'info' : 'warning'}
+    >
       {code === 'INVITATION_REQUIRED' && (
         <FormattedMessage
           id="answer.invitation.required"
@@ -88,7 +121,7 @@ function InvitationRefused({ code }: { code: Refusal }) {
           defaultMessage="This invitation has already been used."
         />
       )}
-    </Alert>
+    </PageState>
   )
 }
 
