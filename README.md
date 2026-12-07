@@ -106,6 +106,11 @@ Then `http://localhost:8080/api/v1/public/surveys/demo-movilidad` answers, and
 the manager operations accept the accounts below. The database listens on
 `localhost:5433`.
 
+Safari does not store the session cookie, which is marked `Secure`, when the
+API answers over `http://localhost`, so logging in from a local web client
+fails there; Chromium and Firefox accept it. For Safari, serve the stack over
+HTTPS, for instance behind a TLS proxy with the routes of `deploy/Caddyfile`.
+
 ## Demo data
 
 With `DELFOS_SEED_ENABLED=true` the API applies the demo data at startup and
