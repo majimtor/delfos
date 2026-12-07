@@ -173,6 +173,10 @@ describe('EditorPage', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Elección única' }))
     const added = question('Pregunta 2')
     await waitFor(() => expect(announced()).toBe('Pregunta 2 añadida: Elección única.'))
+    // The new question takes the focus at its text, the first thing to write.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(added).getByLabelText(/Texto de la pregunta/)),
+    )
     fireEvent.change(within(added).getByLabelText(/Texto de la pregunta/), {
       target: { value: '¿En qué formato lees?' },
     })
@@ -224,10 +228,18 @@ describe('EditorPage', () => {
     await screen.findByText('Hábitos de lectura')
     fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Texto' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
+    const save = screen.getByRole('button', { name: 'Guardar el borrador' })
+    save.focus()
+    fireEvent.click(save)
     expect((await screen.findByRole('alert')).textContent).toContain('1 campo necesita atención.')
     expect(within(question('Pregunta 2')).getByText('Obligatorio.')).toBeTruthy()
     expect(putBodies).toHaveLength(0)
+    // As on the login and the new survey, the focus goes to the first field with an error.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(question('Pregunta 2')).getByLabelText(/Texto de la pregunta/),
+      ),
+    )
     fireEvent.change(within(question('Pregunta 2')).getByLabelText(/Texto de la pregunta/), {
       target: { value: 'Recomiéndanos un libro.' },
     })
@@ -245,6 +257,10 @@ describe('EditorPage', () => {
     await screen.findByRole('alert')
     expect(within(question('Pregunta 1')).getByText('Este valor no es válido.')).toBeTruthy()
     expect(putBodies).toHaveLength(1)
+    // The error came from the server; the focus goes to its field all the same.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(question('Pregunta 1')).getByLabelText('Máximo')),
+    )
   })
 
   it('saves and publishes, then returns to the list', async () => {
@@ -280,6 +296,9 @@ describe('EditorPage', () => {
     await screen.findByRole('alert')
     expect(within(condition).getByText('Indica un valor acorde al operador.')).toBeTruthy()
     expect(putBodies).toHaveLength(1)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(condition).getByLabelText('Valor')),
+    )
     const sent = putBodies[0]!.rules as Array<Record<string, unknown>>
     expect(sent).toEqual([
       {
@@ -317,6 +336,9 @@ describe('EditorPage', () => {
     await screen.findByRole('alert')
     expect(within(details).getByText('Usa como máximo 200 caracteres.')).toBeTruthy()
     expect(putBodies).toHaveLength(1)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(details).getByLabelText(/Título/)),
+    )
 
     fireEvent.change(within(details).getByLabelText(/Título/), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
@@ -332,6 +354,12 @@ describe('EditorPage', () => {
     )
     expect(screen.getByText('El borrador todavía no tiene preguntas.')).toBeTruthy()
     await waitFor(() => expect(announced()).toBe('Pregunta 1 quitada.'))
+    // No question is left: the focus goes to the button that adds one.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Añadir una pregunta' }),
+      ),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y publicar' }))
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain(
@@ -339,5 +367,21 @@ describe('EditorPage', () => {
       ),
     )
     expect(putBodies).toHaveLength(0)
+  })
+
+  it('moves the focus to the heading of the question before when one is removed', async () => {
+    renderPage()
+    await screen.findByText('Hábitos de lectura')
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Texto' }))
+    fireEvent.click(
+      within(question('Pregunta 2')).getByRole('button', { name: 'Quitar la pregunta 2' }),
+    )
+    await waitFor(() => expect(announced()).toBe('Pregunta 2 quitada.'))
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(question('Pregunta 1')).getByRole('heading', { level: 2 }),
+      ),
+    )
   })
 })

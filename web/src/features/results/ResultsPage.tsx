@@ -184,16 +184,19 @@ export function ResultsPage({
           Excel
         </Button>
       </Stack>
-      {results.data.questions.map((question) => (
-        <QuestionResultView
-          key={question.key}
-          result={question}
-          surveyId={surveyId}
-          versionNumber={versionNumber}
-          language={survey.data.language}
-          showVersions={scope === 'comparable'}
-        />
-      ))}
+      {/* A change of scope keeps these on screen, busy, until the other scope arrives. */}
+      <Stack spacing={3} aria-busy={results.isPlaceholderData || undefined}>
+        {results.data.questions.map((question) => (
+          <QuestionResultView
+            key={question.key}
+            result={question}
+            surveyId={surveyId}
+            versionNumber={versionNumber}
+            language={survey.data.language}
+            showVersions={scope === 'comparable'}
+          />
+        ))}
+      </Stack>
     </Stack>
   )
 }

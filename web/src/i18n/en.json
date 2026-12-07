@@ -200,6 +200,7 @@
   "results.answersList": "Answers to: {question}",
   "results.export": "CSV, download the responses of version {number}",
   "results.exportXlsx": "Excel, download the responses of version {number}",
+  "results.hideAnswers": "Hide the answers",
   "results.live": "live",
   "results.loadFailed": "The results could not be loaded.",
   "results.loading": "Loading the results",

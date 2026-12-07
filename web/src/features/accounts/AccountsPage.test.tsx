@@ -166,6 +166,12 @@ describe('AccountsPage', () => {
     await waitFor(() => expect(disabled).toEqual(['m1']))
     await waitFor(() => expect(within(row('demo-manager')).getByText('Deshabilitada')).toBeTruthy())
     await waitFor(() => expect(announced()).toBe('Cuenta demo-manager deshabilitada.'))
+    // The disable button went away with the row: the focus lands on the state cell of that row.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(row('demo-manager')).getByText('Deshabilitada').closest('td'),
+      ),
+    )
   })
 
   it('tells a manager that accounts are for administrators', async () => {

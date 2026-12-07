@@ -115,8 +115,12 @@ test('a stranger answers the sample survey, then manages it and watches the resu
     await expect(reading).toContainText('Borrador')
     await reading.getByRole('button', { name: 'Publicar' }).click()
     await expect(reading).toContainText('Publicada')
+    // The button pressed went away with the row's state; the focus is on the state cell, which
+    // reads the new state.
+    await expect(reading.getByRole('cell', { name: 'Publicada' })).toBeFocused()
     await reading.getByRole('button', { name: 'Cerrar' }).click()
     await expect(reading).toContainText('Cerrada')
+    await expect(reading.getByRole('cell', { name: 'Cerrada' })).toBeFocused()
   })
 
   await test.step('the results page updates when a response arrives', async () => {
@@ -177,6 +181,8 @@ test('a manager creates a survey, publishes it with a rule and then a second ver
   await page.getByRole('menuitem', { name: 'Elección única' }).click()
   await expect(page.locator('[role="menu"]')).toHaveCount(0)
   const first = page.getByRole('region', { name: 'Pregunta 1' })
+  // The new question took the focus at its text.
+  await expect(first.getByLabel('Texto de la pregunta')).toBeFocused()
   await first.getByLabel('Texto de la pregunta').fill('¿Cómo valoras el ambiente del equipo?')
   await first.getByLabel('Opción 1', { exact: true }).fill('Bueno')
   await first.getByLabel('Opción 2', { exact: true }).fill('Mejorable')
@@ -348,6 +354,9 @@ test('an administrator creates an account, which works until it is disabled', as
   await page.getByRole('link', { name: 'Cuentas' }).click()
   await page.getByRole('button', { name: 'Deshabilitar e2e-gestora' }).click()
   await expect(accounts.getByRole('row', { name: /e2e-gestora/ })).toContainText('Deshabilitada')
+  await expect(
+    accounts.getByRole('row', { name: /e2e-gestora/ }).getByRole('cell', { name: 'Deshabilitada' }),
+  ).toBeFocused()
   await page.getByRole('button', { name: 'Salir' }).click()
 
   await page.goto('/login')
