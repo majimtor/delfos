@@ -314,6 +314,34 @@ describe('EditorPage', () => {
     expect(putBodies).toHaveLength(2)
   })
 
+  it('checks the value of a new condition only once the cursor has left it', async () => {
+    renderPage()
+    await screen.findByText('Hábitos de lectura')
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Escala' }))
+    const second = question('Pregunta 2')
+    // After a failed attempt the editor checks the draft as one types.
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('1 campo necesita atención.')
+    fireEvent.change(within(second).getByLabelText(/Texto de la pregunta/), {
+      target: { value: '¿Recomendarías la lectura?' },
+    })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    // The new condition has no value yet; nobody is told so until the cursor has left the field.
+    fireEvent.click(within(second).getByLabelText(/Mostrar solo cuando/))
+    const condition = within(second).getByRole('group', { name: 'Condición 1' })
+    const value = within(condition).getByLabelText('Valor')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(within(condition).queryByText('Indica un valor acorde al operador.')).toBeNull()
+    fireEvent.blur(value)
+    expect((await screen.findByRole('alert')).textContent).toContain('1 campo necesita atención.')
+    expect(within(condition).getByText('Indica un valor acorde al operador.')).toBeTruthy()
+    // A value settles it.
+    fireEvent.change(value, { target: { value: '3' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(putBodies).toHaveLength(0)
+  })
+
   it('saves the title and description before the draft, and says what a draft of a published survey becomes', async () => {
     surveyPublished = true
     renderPage()

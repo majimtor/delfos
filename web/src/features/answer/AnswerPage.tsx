@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl'
 import { useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
+import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
 import { usePageTitle } from '../../app/usePageTitle'
 import type { PublicSurvey, Question } from '../../api/types'
 import { useAnnounce } from '../../components/announce'
@@ -15,6 +16,7 @@ import {
   type AnswerValue,
   type QuestionError,
 } from './answers'
+import { questionGroupId } from './ids'
 import { QuestionField } from './QuestionField'
 import { useEvaluation } from './useEvaluation'
 
@@ -140,6 +142,7 @@ interface FormProps {
 function SurveyForm({ publicId, survey, invitation }: FormProps) {
   const intl = useIntl()
   const announce = useAnnounce()
+  const focusAfterUpdate = useFocusAfterUpdate()
   const questions: Question[] = useMemo(() => survey.version.questions, [survey])
   const [answers, setAnswers] = useState<Answers>({})
   const [submitting, setSubmitting] = useState(false)
@@ -166,7 +169,15 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
       return
     }
     if (response.status === 400 && error?.errors) {
-      setSubmitErrors(attributeErrors(error.errors, sent))
+      const found = attributeErrors(error.errors, sent)
+      setSubmitErrors(found)
+      // As on the other forms, the focus goes to the first question with an error, in survey order.
+      const flagged = new Set(found.map((item) => item.questionKey))
+      focusAfterUpdate(
+        questions
+          .filter((question) => flagged.has(question.key))
+          .map((question) => questionGroupId(question.key)),
+      )
       return
     }
     if (error?.code === 'INVITATION_USED') {
@@ -191,13 +202,23 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
     )
   }
 
+  // The evaluation and the submission report the same mistakes: each shows once per question.
   const errorsByKey = new Map<string, QuestionError[]>()
   for (const error of [...evaluation.errors, ...submitErrors]) {
-    errorsByKey.set(error.questionKey, [...(errorsByKey.get(error.questionKey) ?? []), error])
+    const known = errorsByKey.get(error.questionKey) ?? []
+    if (known.some((item) => item.code === error.code)) continue
+    errorsByKey.set(error.questionKey, [...known, error])
   }
   const missingFromSubmit = new Set(
     submitErrors.filter((e) => e.code === 'MISSING_REQUIRED_ANSWER').map((e) => e.questionKey),
   )
+  const shown = questions.filter((question) => evaluation.visible.has(question.key))
+  // After a submission with errors, a summary says how many questions need a look; it goes away
+  // with the next change, like the errors it counts.
+  const attention =
+    submitErrors.length > 0
+      ? shown.filter((q) => errorsByKey.has(q.key) || missingFromSubmit.has(q.key)).length
+      : 0
   const closed = !survey.acceptingResponses || outcome === 'closed'
 
   return (
@@ -232,19 +253,26 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
           />
         </Alert>
       )}
+      {attention > 0 && (
+        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
+          <FormattedMessage
+            id="answer.fixErrors"
+            defaultMessage="{count, plural, one {# question needs} other {# questions need}} attention."
+            values={{ count: attention }}
+          />
+        </Alert>
+      )}
       <Box lang={survey.language}>
-        {questions
-          .filter((question) => evaluation.visible.has(question.key))
-          .map((question) => (
-            <QuestionField
-              key={question.key}
-              question={question}
-              value={answers[question.key]}
-              errors={errorsByKey.get(question.key) ?? []}
-              missing={missingFromSubmit.has(question.key)}
-              onChange={(value) => onChange(question.key, value)}
-            />
-          ))}
+        {shown.map((question) => (
+          <QuestionField
+            key={question.key}
+            question={question}
+            value={answers[question.key]}
+            errors={errorsByKey.get(question.key) ?? []}
+            missing={missingFromSubmit.has(question.key)}
+            onChange={(value) => onChange(question.key, value)}
+          />
+        ))}
       </Box>
       <Button
         type="submit"

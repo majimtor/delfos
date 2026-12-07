@@ -32,7 +32,11 @@ import { draftErrorMessage } from './errors'
 import { ADD_QUESTION_ID, fieldId, questionHeadingId } from './ids'
 import { typeLabel } from './labels'
 import { QuestionEditor } from './QuestionEditor'
+import type { Condition } from './rules'
 import { validateDetails, validateDraft, type DraftError, type SurveyDetails } from './validation'
+
+/** The path of a condition's value in the errors, with the indexes of its rule and condition. */
+const CONDITION_VALUE = /^rules\[(\d+)\]\.conditions\[(\d+)\]\.value/
 
 class RequestFailed extends Error {
   readonly status: number
@@ -155,6 +159,10 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
   })
   const [attempted, setAttempted] = useState<'save' | 'publish' | null>(null)
   const [serverErrors, setServerErrors] = useState<FieldError[] | null>(null)
+  // The value of a condition is checked once the cursor has left it or a save was attempted, so
+  // that a condition just added is not scolded for the value nobody has typed yet. An edit makes
+  // a new condition, which waits for the next blur.
+  const [checked, setChecked] = useState<ReadonlySet<Condition>>(() => new Set())
   const [notice, setNotice] = useState<Notice>(null)
   const [addMenu, setAddMenu] = useState<HTMLElement | null>(null)
 
@@ -218,7 +226,13 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     ...validateDetails(details),
     ...validateDraft(state, mode),
   ]
-  const errors: DraftError[] = serverErrors ?? (attempted ? mirror(attempted) : [])
+  const unchecked = (error: DraftError) => {
+    const match = CONDITION_VALUE.exec(error.path)
+    const condition = match && state.rules[Number(match[1])]?.conditions[Number(match[2])]
+    return condition ? !checked.has(condition) : false
+  }
+  const errors: DraftError[] =
+    serverErrors ?? (attempted ? mirror(attempted).filter((error) => !unchecked(error)) : [])
   const errorsAt = (path: string, prefix = false) =>
     errors.filter((error) => (prefix ? error.path.startsWith(path) : error.path === path))
   const topErrors = errors.filter((error) => error.path === 'questions')
@@ -226,6 +240,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
   const submit = async (andPublish: boolean) => {
     const mode = andPublish ? 'publish' : 'save'
     setAttempted(mode)
+    setChecked(new Set(state.rules.flatMap((rule) => rule.conditions)))
     setNotice(null)
     setServerErrors(null)
     const found = mirror(mode)
@@ -385,6 +400,7 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
           count={state.questions.length}
           errorsAt={errorsAt}
           onEdit={edit}
+          onTouch={(condition) => setChecked((before) => new Set(before).add(condition))}
         />
       ))}
       <Box>
