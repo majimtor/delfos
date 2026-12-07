@@ -212,10 +212,20 @@ export function AccountsPage() {
             autoComplete="off"
             required
             error={Boolean(errors.username)}
-            helperText={intl.formatMessage({
-              id: 'accounts.new.usernameHint',
-              defaultMessage: '3 to 64 lowercase letters, digits, dots, hyphens or underscores.',
-            })}
+            // The hint becomes the error while the field is wrong, so the reader hears what to fix.
+            helperText={
+              errors.username
+                ? intl.formatMessage({
+                    id: 'accounts.new.usernameError',
+                    defaultMessage:
+                      'Use 3 to 64 lowercase letters, digits, dots, hyphens or underscores.',
+                  })
+                : intl.formatMessage({
+                    id: 'accounts.new.usernameHint',
+                    defaultMessage:
+                      '3 to 64 lowercase letters, digits, dots, hyphens or underscores.',
+                  })
+            }
             {...form.register('username', { validate: (v) => USERNAME.test(v.trim()) })}
           />
           <TextField
@@ -224,10 +234,23 @@ export function AccountsPage() {
             autoComplete="new-password"
             required
             error={Boolean(errors.password)}
-            helperText={intl.formatMessage(
-              { id: 'accounts.new.passwordHint', defaultMessage: 'At least {min} characters.' },
-              { min: MIN_PASSWORD },
-            )}
+            helperText={
+              errors.password
+                ? intl.formatMessage(
+                    {
+                      id: 'accounts.new.passwordError',
+                      defaultMessage: 'The password needs at least {min} characters.',
+                    },
+                    { min: MIN_PASSWORD },
+                  )
+                : intl.formatMessage(
+                    {
+                      id: 'accounts.new.passwordHint',
+                      defaultMessage: 'At least {min} characters.',
+                    },
+                    { min: MIN_PASSWORD },
+                  )
+            }
             {...form.register('password', { minLength: MIN_PASSWORD, required: true })}
           />
           <FormControlLabel

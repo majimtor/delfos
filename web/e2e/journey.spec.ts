@@ -67,6 +67,17 @@ test('a stranger answers the sample survey, then manages it and watches the resu
     await expect(page.getByRole('main')).toBeFocused()
   })
 
+  await test.step('sending nothing points at the first question that needs an answer', async () => {
+    await page.getByRole('button', { name: 'Enviar mi respuesta' }).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: /preguntas? necesitan? atención\./ }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('group', { name: /^¿Cómo te desplazas habitualmente/ }),
+    ).toBeFocused()
+    await expectAccessible(page, 'the answer page with errors')
+  })
+
   const licence = page.getByRole('group', { name: '¿Tienes carnet de conducir?' })
   await test.step('a later question appears and disappears as the answers change', async () => {
     await expect(licence).toBeHidden()
@@ -337,8 +348,22 @@ test('an administrator creates an account, which works until it is disabled', as
   await expect(page.getByRole('heading', { name: 'Cuentas' })).toBeVisible()
   const accounts = page.getByRole('table', { name: 'Cuentas' })
   await expect(accounts.getByRole('row', { name: /demo-admin/ })).toContainText('(tú)')
+  // A wrong form says what to fix in place of the hints and puts the cursor on the first wrong field.
+  await page.getByLabel('Usuario').fill('AB')
+  await page.getByLabel('Contraseña').fill('corta')
+  await page.getByRole('button', { name: 'Crear la cuenta' }).click()
+  await expect(page.getByLabel('Usuario')).toBeFocused()
+  await expect(page.getByLabel('Usuario')).toHaveAccessibleDescription(
+    'Usa de 3 a 64 minúsculas, dígitos, puntos, guiones o guiones bajos.',
+  )
+  await expect(page.getByLabel('Contraseña')).toHaveAccessibleDescription(
+    'La contraseña necesita al menos 12 caracteres.',
+  )
   await page.getByLabel('Usuario').fill('e2e-gestora')
   await page.getByLabel('Contraseña').fill('una-contraseña-larga')
+  await expect(page.getByLabel('Usuario')).toHaveAccessibleDescription(
+    'De 3 a 64 minúsculas, dígitos, puntos, guiones o guiones bajos.',
+  )
   await page.getByRole('button', { name: 'Crear la cuenta' }).click()
   await expect(page.getByRole('main').getByText('Cuenta e2e-gestora creada.')).toBeVisible()
   await expectAccessible(page, 'the accounts page')

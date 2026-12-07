@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -208,14 +208,36 @@ describe('AnswerPage', () => {
     await waitFor(() => expect(announced()).toBe('Tu respuesta ha quedado registrada.'))
   })
 
-  it('shows the required error from the server when submitting without an answer', async () => {
+  it('sums up the errors of a submission and moves the focus to the first question with one', async () => {
     renderPage('demo-test')
     await waitFor(() => expect(question(/Tienes coche/)).toBeTruthy())
     fireEvent.click(await readySubmitButton())
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('Esta pregunta es obligatoria.'),
-    )
+    await screen.findByText('1 pregunta necesita atención.')
+    const owns = question(/Tienes coche/)
+    expect(within(owns).getByRole('alert').textContent).toBe('Esta pregunta es obligatoria.')
     expect(submitted).toHaveLength(0)
+    // The focus lands on the group of the question, which its error now describes.
+    await waitFor(() => expect(document.activeElement).toBe(owns))
+    expect(owns.getAttribute('aria-describedby')).toBe(within(owns).getByRole('alert').id)
+    // The summary goes away with the next change, like the errors it counts.
+    fireEvent.click(screen.getByLabelText('No'))
+    expect(screen.queryByText('1 pregunta necesita atención.')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says each mistake once when the evaluation and the submission both report it', async () => {
+    renderPage('demo-test')
+    await waitFor(() => expect(question(/Comentario/)).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Comentario'), { target: { value: 'demasiado largo' } })
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('Usa como máximo 5 caracteres.'),
+    )
+    fireEvent.click(await readySubmitButton())
+    await screen.findByText('2 preguntas necesitan atención.')
+    const note = question(/Comentario/)
+    expect(within(note).getByRole('alert').textContent).toBe('Usa como máximo 5 caracteres.')
+    // The first question of the survey with an error is the one that takes the focus.
+    await waitFor(() => expect(document.activeElement).toBe(question(/Tienes coche/)))
   })
 
   it('shows a translated field error from the evaluation', async () => {

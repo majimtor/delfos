@@ -27,6 +27,7 @@ import { draftErrorMessage } from './errors'
 import { fieldId, questionHeadingId } from './ids'
 import { typeLabel } from './labels'
 import { RuleEditor } from './RuleEditor'
+import type { Condition } from './rules'
 import type { DraftError } from './validation'
 
 interface Props {
@@ -37,6 +38,8 @@ interface Props {
   count: number
   errorsAt: (path: string, prefix?: boolean) => DraftError[]
   onEdit: (action: DraftAction) => void
+  /** Called when the cursor leaves the value of a condition, which is checked from then on. */
+  onTouch: (condition: Condition) => void
 }
 
 /** One question of the draft with the fields its type has; every control is labelled for the keyboard. */
@@ -48,6 +51,7 @@ export function QuestionEditor({
   count,
   errorsAt,
   onEdit,
+  onTouch,
 }: Props) {
   const intl = useIntl()
   const number = index + 1
@@ -391,6 +395,7 @@ export function QuestionEditor({
           rules={rules}
           errorsAt={errorsAt}
           onEdit={onEdit}
+          onTouch={onTouch}
         />
       </Stack>
     </Paper>

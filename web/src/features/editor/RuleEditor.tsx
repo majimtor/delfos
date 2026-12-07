@@ -36,6 +36,7 @@ interface Props {
   rules: VisibilityRule[]
   errorsAt: (path: string, prefix?: boolean) => DraftError[]
   onEdit: (action: DraftAction) => void
+  onTouch: (condition: Condition) => void
 }
 
 function operatorLabel(intl: IntlShape, operator: ConditionOperator): string {
@@ -86,7 +87,7 @@ function operatorLabel(intl: IntlShape, operator: ConditionOperator): string {
 }
 
 /** The visibility rule of one question: shown always, or only when conditions on earlier questions hold. */
-export function RuleEditor({ question, questions, rules, errorsAt, onEdit }: Props) {
+export function RuleEditor({ question, questions, rules, errorsAt, onEdit, onTouch }: Props) {
   const intl = useIntl()
   const sources = sourcesFor(questions, question.id)
   const ruleIndex = rules.findIndex((rule) => rule.targetQuestionKey === question.key)
@@ -161,6 +162,7 @@ export function RuleEditor({ question, questions, rules, errorsAt, onEdit }: Pro
                   questions={questions}
                   errorsAt={errorsAt}
                   onEdit={onEdit}
+                  onTouch={onTouch}
                   targetId={id}
                 />
               ))}
@@ -193,6 +195,7 @@ interface ConditionProps {
   targetId: string
   errorsAt: (path: string, prefix?: boolean) => DraftError[]
   onEdit: (action: DraftAction) => void
+  onTouch: (condition: Condition) => void
 }
 
 function ConditionRow({
@@ -204,6 +207,7 @@ function ConditionRow({
   targetId,
   errorsAt,
   onEdit,
+  onTouch,
 }: ConditionProps) {
   const intl = useIntl()
   const number = index + 1
@@ -292,6 +296,7 @@ function ConditionRow({
         condition={condition}
         source={source}
         setValue={setValue}
+        onBlur={() => onTouch(condition)}
         {...helper('value', true)}
       />
       {stacked ? (
@@ -321,13 +326,15 @@ interface ValueProps {
   condition: Condition
   source: DraftQuestion | undefined
   setValue: (value: ConditionValue | undefined) => void
+  /** Called when the cursor leaves any control of the value. */
+  onBlur: () => void
   /** The id of the control that takes the focus when the value has an error; the first one of a range. */
   id: string
   error: boolean
   helperText: string | undefined
 }
 
-function ValueControl({ condition, source, setValue, id, error, helperText }: ValueProps) {
+function ValueControl({ condition, source, setValue, onBlur, id, error, helperText }: ValueProps) {
   const intl = useIntl()
   const value = condition.value
   const options = source?.options ?? []
@@ -345,6 +352,7 @@ function ValueControl({ condition, source, setValue, id, error, helperText }: Va
           [field]: event.target.value === '' ? undefined : Number(event.target.value),
         })
       }
+      onBlur={onBlur}
       slotProps={{ htmlInput: { step: 'any' } }}
       error={error}
       helperText={field !== 'max' ? helperText : undefined}
@@ -363,6 +371,7 @@ function ValueControl({ condition, source, setValue, id, error, helperText }: Va
           label={intl.formatMessage({ id: 'rules.option', defaultMessage: 'Option' })}
           value={value?.optionKey ?? ''}
           onChange={(event) => setValue({ optionKey: event.target.value })}
+          onBlur={onBlur}
           error={error}
           helperText={helperText}
           sx={{ minWidth: { md: 180 } }}
@@ -380,6 +389,7 @@ function ValueControl({ condition, source, setValue, id, error, helperText }: Va
         <FormGroup
           id={id}
           tabIndex={-1}
+          onBlur={onBlur}
           role="group"
           aria-label={intl.formatMessage({ id: 'rules.options', defaultMessage: 'Options' })}
         >

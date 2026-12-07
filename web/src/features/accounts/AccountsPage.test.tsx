@@ -136,11 +136,24 @@ describe('AccountsPage', () => {
       expect(screen.getByLabelText(/Usuario/).getAttribute('aria-invalid')).toBe('true'),
     )
     expect(createBodies).toHaveLength(0)
+    // The hints become the errors and say what to fix; the first wrong field takes the focus.
+    expect(
+      screen.getByText('Usa de 3 a 64 minúsculas, dígitos, puntos, guiones o guiones bajos.'),
+    ).toBeTruthy()
+    expect(screen.getByText('La contraseña necesita al menos 12 caracteres.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Usuario/)))
 
     fireEvent.change(screen.getByLabelText(/Usuario/), { target: { value: 'demo-manager' } })
     fireEvent.change(screen.getByLabelText(/Contraseña/), {
       target: { value: 'a-long-enough-password' },
     })
+    // Once fixed, the fields show their hints again.
+    await waitFor(() =>
+      expect(
+        screen.getByText('De 3 a 64 minúsculas, dígitos, puntos, guiones o guiones bajos.'),
+      ).toBeTruthy(),
+    )
+    expect(screen.getByText('Al menos 12 caracteres.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Crear la cuenta' }))
     await screen.findByText('Ese usuario ya existe.')
 

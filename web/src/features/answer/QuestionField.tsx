@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 import type { Question } from '../../api/types'
 import type { AnswerValue, QuestionError } from './answers'
 import { errorMessage } from './errors'
+import { questionGroupId } from './ids'
 
 interface Props {
   question: Question
@@ -63,7 +64,16 @@ export function QuestionField({ question, value, errors, missing, onChange }: Pr
   )
 
   return (
-    <FormControl component="fieldset" fullWidth error={hasError} sx={{ mb: 3 }}>
+    <FormControl
+      component="fieldset"
+      id={questionGroupId(question.key)}
+      // The group takes the focus after a submission with errors; the reader then hears its error.
+      tabIndex={-1}
+      aria-describedby={hasError ? errorId : undefined}
+      fullWidth
+      error={hasError}
+      sx={{ mb: 3 }}
+    >
       <FormLabel component="legend" id={legendId} sx={{ mb: 1 }}>
         {label}
       </FormLabel>
