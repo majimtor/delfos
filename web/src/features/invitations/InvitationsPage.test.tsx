@@ -174,4 +174,34 @@ describe('InvitationsPage', () => {
     await screen.findByText(/Esta encuesta la responde cualquiera con el enlace/)
     expect(screen.queryByRole('button', { name: 'Crear invitaciones' })).toBeNull()
   })
+
+  it('names the page "Invitaciones" while the invitations load, and after the survey once they have', async () => {
+    renderPage()
+    expect(document.title).toBe('Invitaciones · Delfos')
+    await screen.findByText('Valoración del taller')
+    expect(document.title).toBe('Invitaciones de Valoración del taller · Delfos')
+  })
+
+  it('keeps the focus on the create button while the batch is pending and ignores a second press', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if ((input as Request).method === 'POST') {
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+        return fakeFetch(input)
+      }),
+    )
+    renderPage()
+    await screen.findByText('Valoración del taller')
+    const create = screen.getByRole('button', { name: 'Crear invitaciones' })
+    create.focus()
+    fireEvent.click(create)
+    await waitFor(() => expect(create.getAttribute('aria-disabled')).toBe('true'))
+    expect(create.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(create)
+    fireEvent.click(create)
+    await screen.findByRole('region', { name: /Enlaces nuevos/ })
+    expect(createBodies).toHaveLength(1)
+  })
 })

@@ -107,4 +107,28 @@ describe('LoginPage', () => {
     await waitFor(() => expect(screen.getAllByText('Obligatorio.')).toHaveLength(2))
     expect(loggedIn).toBe(false)
   })
+
+  it('keeps the focus on the button while the login is pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if ((input as Request).method === 'POST') {
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+        return fakeFetch(input)
+      }),
+    )
+    renderLogin()
+    fireEvent.change(await screen.findByLabelText('Usuario'), {
+      target: { value: 'demo-manager' },
+    })
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'delfos-demo' } })
+    const enter = screen.getByRole('button', { name: 'Entrar' })
+    enter.focus()
+    fireEvent.click(enter)
+    await waitFor(() => expect(enter.getAttribute('aria-disabled')).toBe('true'))
+    expect(enter.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(enter)
+    await waitFor(() => expect(screen.getByText('surveys page')).toBeTruthy())
+  })
 })

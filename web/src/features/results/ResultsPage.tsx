@@ -69,7 +69,9 @@ export function ResultsPage({
           { id: 'results.pageTitle', defaultMessage: 'Results of {title}' },
           { title: survey.data.title },
         )
-      : null,
+      : survey.isPending || results.isPending
+        ? intl.formatMessage({ id: 'results.loadingTitle', defaultMessage: 'Results' })
+        : null,
   )
 
   if (survey.isPending || results.isPending) {

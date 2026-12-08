@@ -78,7 +78,12 @@ const options: ThemeOptions = {
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { minHeight: 44, paddingInline: 18 },
+        root: {
+          minHeight: 44,
+          paddingInline: 18,
+          // Pending rather than disabled: the button keeps the focus and ignores a second press.
+          '&[aria-disabled="true"]:not(.Mui-disabled)': { opacity: 0.6, cursor: 'default' },
+        },
         sizeSmall: { minHeight: 36, paddingInline: 12 },
       },
     },

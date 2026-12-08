@@ -195,4 +195,31 @@ describe('AccountsPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Cuentas' })).toBeTruthy()
     expect(document.title).toBe('Cuentas · Delfos')
   })
+
+  it('keeps the focus on the create button while the account is pending and ignores a second press', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if ((input as Request).method === 'POST') {
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+        return fakeFetch(input)
+      }),
+    )
+    renderPage()
+    await screen.findByText('demo-manager')
+    fireEvent.change(screen.getByLabelText(/Usuario/), { target: { value: 'nueva-gestora' } })
+    fireEvent.change(screen.getByLabelText(/Contraseña/), {
+      target: { value: 'a-long-enough-password' },
+    })
+    const create = screen.getByRole('button', { name: 'Crear la cuenta' })
+    create.focus()
+    fireEvent.click(create)
+    await waitFor(() => expect(create.getAttribute('aria-disabled')).toBe('true'))
+    expect(create.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(create)
+    fireEvent.click(create)
+    await screen.findByText('Cuenta nueva-gestora creada.')
+    expect(createBodies).toHaveLength(1)
+  })
 })

@@ -24,20 +24,24 @@ function read() {
 }
 
 /**
- * Names the browser tab after the page, so history, bookmarks and screen readers tell pages apart.
- * Without a title the hook leaves the tab alone: a page that has nothing to show yet, or that
- * delegates the title to the state it renders, passes null.
+ * Names the browser tab after the page, so history, bookmarks and screen readers tell pages apart,
+ * and the main region with it. Without a title the hook leaves both alone: a page that has nothing
+ * to show yet, or that delegates the title to the state it renders, passes null. A page whose tab
+ * keeps the application's name, like the landing, passes `tab: false` to name only the main region.
  */
-export function usePageTitle(title: string | null | undefined) {
+export function usePageTitle(
+  title: string | null | undefined,
+  { tab = true }: { tab?: boolean } = {},
+) {
   useEffect(() => {
     if (!title) return
-    document.title = `${title} · ${APP_NAME}`
+    if (tab) document.title = `${title} · ${APP_NAME}`
     publish(title)
     return () => {
-      document.title = APP_NAME
+      if (tab) document.title = APP_NAME
       publish(null)
     }
-  }, [title])
+  }, [title, tab])
 }
 
 /** The title the page on screen set through usePageTitle, or null when it set none. */

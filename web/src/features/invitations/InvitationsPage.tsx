@@ -101,7 +101,9 @@ export function InvitationsPage() {
           { id: 'invitations.pageTitle', defaultMessage: 'Invitations of {title}' },
           { title: survey.data.title },
         )
-      : null,
+      : survey.isPending || invitations.isPending
+        ? intl.formatMessage({ id: 'invitations.title', defaultMessage: 'Invitations' })
+        : null,
   )
 
   // The revoke button goes away with the row's new state; the focus moves to the state cell once
@@ -240,7 +242,7 @@ export function InvitationsPage() {
           sx={{ alignItems: { sm: 'flex-start' } }}
           onSubmit={(event) => {
             event.preventDefault()
-            create.mutate(count)
+            if (!create.isPending) create.mutate(count)
           }}
         >
           <TextField
@@ -254,7 +256,7 @@ export function InvitationsPage() {
             slotProps={{ htmlInput: { min: 1, max: MAX_PER_BATCH } }}
             sx={{ width: 140 }}
           />
-          <Button type="submit" variant="contained" disabled={create.isPending}>
+          <Button type="submit" variant="contained" aria-disabled={create.isPending}>
             <FormattedMessage id="invitations.create" defaultMessage="Create invitations" />
           </Button>
         </Stack>

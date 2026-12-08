@@ -166,6 +166,7 @@ export function AccountsPage() {
   const taken =
     create.error instanceof CreateError && create.error.problem?.code === 'USERNAME_TAKEN'
   const submit = form.handleSubmit((fields) => {
+    if (create.isPending) return
     setCreated(null)
     create.mutate({ ...fields, username: fields.username.trim() })
   })
@@ -263,7 +264,7 @@ export function AccountsPage() {
           <Button
             type="submit"
             variant="contained"
-            disabled={create.isPending}
+            aria-disabled={create.isPending}
             sx={{ alignSelf: 'flex-start' }}
           >
             <FormattedMessage id="accounts.new.submit" defaultMessage="Create the account" />

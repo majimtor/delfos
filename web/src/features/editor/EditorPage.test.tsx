@@ -412,4 +412,59 @@ describe('EditorPage', () => {
       ),
     )
   })
+
+  it('names the page "Borrador" while the draft loads, and after the survey once it has', async () => {
+    renderPage()
+    expect(document.title).toBe('Borrador · Delfos')
+    await screen.findByText('Hábitos de lectura')
+    expect(document.title).toBe('Borrador de Hábitos de lectura · Delfos')
+  })
+
+  it('keeps the focus on the save button while the request is pending and ignores a second press', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if ((input as Request).method === 'PUT') {
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+        return fakeFetch(input)
+      }),
+    )
+    renderPage()
+    await screen.findByText('Hábitos de lectura')
+    const save = screen.getByRole('button', { name: 'Guardar el borrador' })
+    save.focus()
+    fireEvent.click(save)
+    await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'))
+    expect(save.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(save)
+    fireEvent.click(save)
+    await screen.findByText('Borrador guardado.')
+    expect(save.getAttribute('aria-disabled')).toBe('false')
+    expect(putBodies).toHaveLength(1)
+  })
+
+  it('clears the attempt after a successful save, so that a question added later is not wrong yet', async () => {
+    renderPage()
+    await screen.findByText('Hábitos de lectura')
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Texto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
+    await screen.findByText('1 campo necesita atención.')
+    fireEvent.change(within(question('Pregunta 2')).getByLabelText(/Texto de la pregunta/), {
+      target: { value: '¿Qué libro recomiendas?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
+    await screen.findByText('Borrador guardado.')
+    expect(putBodies).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir una pregunta' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Texto' }))
+    // The new question is empty, and nothing says so until the next attempt.
+    expect(within(question('Pregunta 3')).queryByText('Obligatorio.')).toBeNull()
+    expect(screen.queryByText('1 campo necesita atención.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar el borrador' }))
+    await screen.findByText('1 campo necesita atención.')
+    expect(within(question('Pregunta 3')).getByText('Obligatorio.')).toBeTruthy()
+    expect(putBodies).toHaveLength(1)
+  })
 })

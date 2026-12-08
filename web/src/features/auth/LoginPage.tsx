@@ -23,6 +23,7 @@ export function LoginPage() {
   if (session.data) return <Navigate to={next} replace />
 
   const submit = form.handleSubmit(async (credentials) => {
+    if (login.isPending) return
     try {
       await login.mutateAsync(credentials)
       navigate(next, { replace: true })
@@ -101,7 +102,7 @@ export function LoginPage() {
           }
           {...form.register('password', { required: true })}
         />
-        <Button type="submit" variant="contained" disabled={login.isPending}>
+        <Button type="submit" variant="contained" aria-disabled={login.isPending}>
           <FormattedMessage id="login.submit" defaultMessage="Enter" />
         </Button>
       </Stack>

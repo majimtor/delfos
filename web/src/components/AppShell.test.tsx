@@ -26,6 +26,11 @@ function Second() {
   return <p>Contenido</p>
 }
 
+function Home() {
+  usePageTitle('Inicio', { tab: false })
+  return <p>Portada</p>
+}
+
 const unauthenticated = () =>
   new Response(
     JSON.stringify({
@@ -37,17 +42,18 @@ const unauthenticated = () =>
     { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
   )
 
-function renderShell() {
+function renderShell(initialPath = '/first') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <ThemeProvider theme={themeFor('es')}>
       <QueryClientProvider client={client}>
         <IntlProvider locale="es" messages={es}>
-          <MemoryRouter initialEntries={['/first']}>
+          <MemoryRouter initialEntries={[initialPath]}>
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="/first" element={<First />} />
                 <Route path="/second" element={<Second />} />
+                <Route path="/home" element={<Home />} />
               </Route>
             </Routes>
           </MemoryRouter>
@@ -85,5 +91,11 @@ describe('AppShell', () => {
     expect(region.textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Avisar' }))
     await waitFor(() => expect(region.textContent).toBe('Hecho.'))
+  })
+
+  it('names the main region without renaming the tab when the page asks for it', () => {
+    renderShell('/home')
+    expect(screen.getByRole('main', { name: 'Inicio' })).toBeTruthy()
+    expect(document.title).not.toContain('Inicio')
   })
 })
