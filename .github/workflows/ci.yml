@@ -191,7 +191,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the image
-        run: docker build --file deploy/Dockerfile --tag ghcr.io/${{ github.repository }}-api:${{ github.sha }} .
+        # The build fetches the Gradle plugins from the network, and that resolution has failed
+        # transiently more than once. A second attempt after a pause; a build takes about two minutes.
+        run: |
+          for attempt in 1 2; do
+            if docker build --file deploy/Dockerfile --tag ghcr.io/${{ github.repository }}-api:${{ github.sha }} .; then
+              exit 0
+            fi
+            echo "::warning::The image build failed on attempt $attempt"
+            [ "$attempt" = 2 ] || sleep 30
+          done
+          exit 1
       - name: Push the image from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
