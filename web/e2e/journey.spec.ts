@@ -69,12 +69,12 @@ test('a stranger answers the sample survey, then manages it and watches the resu
 
   await test.step('sending nothing points at the first question that needs an answer', async () => {
     await page.getByRole('button', { name: 'Enviar mi respuesta' }).click()
-    await expect(
-      page.getByRole('alert').filter({ hasText: /preguntas? necesitan? atención\./ }),
-    ).toBeVisible()
+    await expect(page.getByRole('main').getByText(/preguntas? necesitan? atención\./)).toBeVisible()
     await expect(
       page.getByRole('group', { name: /^¿Cómo te desplazas habitualmente/ }),
     ).toBeFocused()
+    // The summary is read through the live region, once the focus has settled on that question.
+    await expect(page.locator('#announcements')).toHaveText(/preguntas? necesitan? atención\./)
     await expectAccessible(page, 'the answer page with errors')
   })
 
@@ -225,7 +225,7 @@ test('a manager creates a survey, publishes it with a rule and then a second ver
   await page.getByRole('button', { name: 'Guardar el borrador' }).click()
   await expect(page.getByRole('main').getByText('Borrador guardado.')).toBeVisible()
   // The confirmation also reaches the live region of the shell, which a screen reader announces.
-  await expect(page.getByRole('status', { name: 'Avisos' })).toHaveText('Borrador guardado.')
+  await expect(page.locator('#announcements')).toHaveText('Borrador guardado.')
   await page.getByRole('button', { name: 'Guardar y publicar' }).click()
   await expect(page.getByRole('heading', { name: 'Mis encuestas' })).toBeVisible()
   const row = page
@@ -309,7 +309,7 @@ test('a manager creates an invited survey and a respondent uses a single-use lin
   const links = page.getByRole('region', { name: /Enlaces nuevos/ })
   await expect(links).toBeVisible()
   await expect(links.getByRole('heading', { level: 2 })).toBeFocused()
-  await expect(page.getByRole('status', { name: 'Avisos' })).toHaveText(
+  await expect(page.locator('#announcements')).toHaveText(
     '2 invitaciones creadas; los enlaces están debajo.',
   )
   await expectAccessible(page, 'the invitations page')

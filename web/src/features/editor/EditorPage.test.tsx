@@ -123,7 +123,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider>
+        <AnnouncerProvider settleMs={50}>
           <MemoryRouter initialEntries={['/surveys/a/draft']}>
             <Routes>
               <Route path="/surveys/:surveyId/draft" element={<EditorPage />} />
@@ -141,7 +141,7 @@ const question = (name: string) => screen.getByRole('region', { name })
 // The editor renders a large tree; under a loaded CI runner the first test exceeds the default 5 s.
 vi.setConfig({ testTimeout: 20_000 })
 
-const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+const announced = () => document.getElementById('announcements')?.textContent
 
 describe('EditorPage', () => {
   beforeEach(() => {

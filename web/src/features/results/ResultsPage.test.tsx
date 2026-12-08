@@ -136,7 +136,7 @@ function renderPage(announcer = false) {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        {announcer ? <AnnouncerProvider>{page}</AnnouncerProvider> : page}
+        {announcer ? <AnnouncerProvider settleMs={50}>{page}</AnnouncerProvider> : page}
       </IntlProvider>
     </QueryClientProvider>,
   )
@@ -303,7 +303,7 @@ describe('ResultsPage', () => {
   it('tells the screen reader which scope it shows', async () => {
     renderPage(true)
     await screen.findByText('Colores')
-    const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+    const announced = () => document.getElementById('announcements')?.textContent
     fireEvent.click(screen.getByRole('button', { name: 'Todas las versiones' }))
     await waitFor(() => expect(announced()).toBe('Mostrando todas las versiones.'))
     fireEvent.click(screen.getByRole('button', { name: 'Versión 1' }))

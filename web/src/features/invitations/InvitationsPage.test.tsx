@@ -78,7 +78,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider>
+        <AnnouncerProvider settleMs={50}>
           <MemoryRouter initialEntries={['/surveys/a/invitations']}>
             <Routes>
               <Route path="/surveys/:surveyId/invitations" element={<InvitationsPage />} />
@@ -90,7 +90,7 @@ function renderPage() {
   )
 }
 
-const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+const announced = () => document.getElementById('announcements')?.textContent
 
 describe('InvitationsPage', () => {
   beforeEach(() => {

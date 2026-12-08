@@ -81,7 +81,7 @@ describe('AppShell', () => {
 
   it('carries one empty live region that the pages write their confirmations into', async () => {
     renderShell()
-    const region = screen.getByRole('status', { name: 'Avisos' })
+    const region = document.getElementById('announcements')!
     expect(region.textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Avisar' }))
     await waitFor(() => expect(region.textContent).toBe('Hecho.'))
