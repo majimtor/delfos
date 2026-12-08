@@ -22,8 +22,9 @@ Spanish, the primary language, and checked for parity in English.
 - Screen reader: a pass with VoiceOver on Safari on 2026-11-17, in Spanish,
   over the landing page, the answer page with its conditional questions and its
   errors, the recorded-response message, the login, the survey list, the
-  results and the unknown route; it found nothing to fix. NVDA has not been
-  run.
+  results and the unknown route; it found nothing to fix. A second, longer
+  pass on 2026-12-02 and 03 is described under Screen reader pass. NVDA has
+  not been run.
 
 ## Findings and fixes
 
@@ -68,8 +69,76 @@ allows for data tables).
   selects are custom comboboxes that announce their value as text, and a
   condition row wraps onto several lines below tablet width.
 
+## Screen reader pass
+
+A second pass with VoiceOver, on Safari 26.1 and macOS 26.1, on 2026-12-02 and
+03, in Spanish, against a local instance served over HTTPS (the compose stack
+behind a TLS proxy with the routes of `deploy/Caddyfile`) with the demo data.
+It went further than the first one: the manager and administrator pages were
+heard too, step by step, as a listener who cannot see the screen would use
+them.
+
+- As a visitor: the landing page; the sample survey with its conditional
+  question, its hints and its errors, sent empty and sent complete; the survey
+  that does not exist; the invitation-only survey without a link and with a
+  used one; the login with wrong and right credentials.
+- As a manager: the survey list in its table and compact layouts, with new
+  version, publish and close; the editor, with a question of each type, its
+  options, a visibility rule and its conditions, saving with and without
+  errors, and publishing; the results, their scope and the text answers.
+- As an administrator: the invitations of an invited survey (a batch, copying
+  the links, revoking one); the accounts (creating one, a wrong form, disabling
+  one); the wait screen while the API starts; a private route without a
+  session.
+
+### What it found and what changed
+
+| Heard | Fix |
+| --- | --- |
+| Eleven rows of identical "Publish", "Close" and "New version" buttons, and three identical "Revoke" buttons | Every action names its survey or its invitation number; the public link says that it opens in a new tab |
+| Tables and groups named with identifiers ("surveys", "accounts", "scope") | Translated names |
+| The close button of every alert said "Close" in the Spanish interface | The texts of the component library follow the interface language |
+| Error and refusal states without a heading, in a tab still titled "Delfos" | A heading and a title for each of them |
+| Confirmations in silence: a sent response, a saved draft, a published or closed survey, a created or disabled account, a revoked invitation, a copied link, a question added or removed, the scope of the results. The focus fell to the start of the page | One live region for the application, named "Announcements", that every page writes to; the main region carries the page's title, so a change of route reads it |
+| The links of a new batch of invitations could not be reached: a status region swallowed their buttons | A plain section whose heading takes the focus, with the count announced |
+| After publish, close, revoke, disable or removing a question the focus was on the body, and the button pressed had gone | The focus moves to the state of the row, or to the question before, once the screen shows the change |
+| "Show the answers" disappeared under the cursor; the scope buttons were remounted | The button stays, expanded, and becomes "Hide the answers"; the results stay on screen while the other scope loads |
+| A draft saved with errors kept the focus on the button | The first field with an error takes it, as the login and the new survey already did |
+| Each error of the public survey read twice; after sending an empty form, one "This question is required." out of three, with nothing saying where | Each error once; a summary with the number of questions that need attention; the focus on the first question with an error |
+| Ticking "Shown only when…" in the editor said at once "2 fields need attention." with the empty value already wrong | The value of a new condition is checked once the cursor leaves it, or on save |
+| The accounts form read "invalid data" with the same hint as always | The hint becomes the specific error while the field is wrong |
+| Safari did not keep the session cookie over `http://localhost`, which blocked the manager flows until the instance ran over HTTPS | A note in the README |
+
+### Behaviours of the reader or the browser, verified and left as they are
+
+- "Clickable" after every label and on the status chips: Safari adds it to
+  elements with a click handler or a pointer cursor, which is usual with the
+  component library.
+- The name of a public question is heard three times ("… (required), group",
+  the legend, "… radio group") and "(required)" twice: a fieldset, its legend
+  and a radio group labelled by the same legend. The structure is correct;
+  it is verbose.
+- The end labels of a scale ("Muy mal · Muy bien") are read after the group
+  rather than inside it; the group is described by them, as the findings table
+  records.
+- A disabled item of the compact menu ("Signed in as …") is skipped when
+  arrowing through it: VoiceOver skips disabled items.
+- VoiceOver's generic help on the selects ("You are on a combo box…"), the
+  autofill menu, "visited" on links and the position of the text cursor are
+  the browser's and the reader's.
+- The skip link, activated through VoiceOver, leaves the focus on the body;
+  activated with a click it focuses the main region. A screen reader user
+  moves by landmarks; the link is for keyboard users.
+
+Not covered: other readers and browsers (NVDA has not been run), the dark
+scheme (visual only), the mobile application and the API.
+
 ## How to repeat it
 
 The automated part is the end-to-end path (see the README). The manual
 part is the list under Method, in the order given, with the keyboard only
 and the browser's accessibility panel open.
+
+The screen reader part is the list of flows under Screen reader pass, with
+VoiceOver on Safari over an instance served with HTTPS (see the note on Safari
+and the session cookie in the README).
