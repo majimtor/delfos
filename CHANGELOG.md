@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.1](https://github.com/majimtor/delfos/compare/v1.8.0...v1.8.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **web:** announce confirmations and name the main region for screen readers ([#131](https://github.com/majimtor/delfos/issues/131)) ([f45f91d](https://github.com/majimtor/delfos/commit/f45f91d041ef36f8898502000c40442016c7c4b2))
+* **web:** announce without the region's name and once the focus settles ([#135](https://github.com/majimtor/delfos/issues/135)) ([b508685](https://github.com/majimtor/delfos/commit/b508685b3098f0c2fc3305abc8d3bfafd738007b))
+* **web:** move the focus to what an action changed ([#132](https://github.com/majimtor/delfos/issues/132)) ([e1218b9](https://github.com/majimtor/delfos/commit/e1218b9ad9890a294bd60763251bdd499746be2b))
+* **web:** name the actions and tables for screen readers, title the error states ([#128](https://github.com/majimtor/delfos/issues/128)) ([d54521e](https://github.com/majimtor/delfos/commit/d54521e97c7f100c954bddaf2c68f69f2047901f))
+* **web:** name the pages while they load and keep the focus on pending buttons ([#136](https://github.com/majimtor/delfos/issues/136)) ([e914488](https://github.com/majimtor/delfos/commit/e91448844aa73a8bcbfc038fdd986e8336cfacbe))
+* **web:** report form errors once, summed up and with the focus on them ([#133](https://github.com/majimtor/delfos/issues/133)) ([3a839e6](https://github.com/majimtor/delfos/commit/3a839e6ae7e6f43614009ed43bd68363b8d16915))
+
 ## [1.8.0](https://github.com/majimtor/delfos/compare/v1.7.0...v1.8.0) (2026-11-26)
 
 
