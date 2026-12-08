@@ -4,7 +4,7 @@ import SensorsOutlinedIcon from '@mui/icons-material/SensorsOutlined'
 import { Box, Button, Paper, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 import { usePageTitle } from '../app/usePageTitle'
 import { useLocale, type Locale } from '../i18n/locale'
 
@@ -16,7 +16,8 @@ export const SAMPLE_SURVEY_PUBLIC_ID: Record<Locale, string> = {
 
 export function Landing() {
   const { locale } = useLocale()
-  usePageTitle(null)
+  const intl = useIntl()
+  usePageTitle(intl.formatMessage({ id: 'landing.title', defaultMessage: 'Home' }), { tab: false })
   return (
     <Stack spacing={6}>
       <Stack spacing={3} sx={{ alignItems: 'flex-start', pt: { xs: 2, sm: 5 } }}>

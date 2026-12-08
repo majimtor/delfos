@@ -134,13 +134,16 @@ them.
 
 A shorter listen on 2026-12-08, with the same reader, browser and instance,
 went through the same list to confirm the fixes. Everything in the table above
-was heard as described. Three things were left, and changed:
+was heard as described. Six things were left, and changed:
 
 | Heard | Fix |
 | --- | --- |
 | "Announcements" before every confirmation, and again when the region emptied a while later | The region has no name and is not atomic: only the message is read, and its emptying is silent |
 | Now and then a confirmation was lost when it landed together with a move of the focus (a question added, a survey published) | The region writes the message once the focus has been still for half a second, and after two seconds at most |
 | After sending the public survey empty, the summary of how many questions need attention was not heard: the errors of the questions and the move of the focus cut it off | The summary is read through the live region once the focus has settled; the visible summary is no longer a live alert of its own |
+| While a draft, the results or the invitations loaded, the main region had no name; the landing page's never had one | "Draft", "Results" or "Invitations" name the region until the survey's title arrives; the landing's is "Home", with the tab still "Delfos" |
+| "Save the draft", "Create the account", "Create invitations", "Log in" and "Create and edit the questions" were disabled while their request ran, which dropped the focus to the body | The button stays focusable, says that it is pending and ignores a second press |
+| After a draft was saved, a question added next was already marked as wrong | A successful save closes the attempt; the new question is checked at the next one |
 
 Not covered: other readers and browsers (NVDA has not been run), the dark
 scheme (visual only), the mobile application and the API.

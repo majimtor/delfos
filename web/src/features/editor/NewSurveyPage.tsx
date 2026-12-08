@@ -37,6 +37,7 @@ export function NewSurveyPage() {
   })
 
   const submit = form.handleSubmit((fields) => {
+    if (create.isPending) return
     const description = fields.description.trim()
     create.mutate({
       title: fields.title.trim(),
@@ -145,7 +146,7 @@ export function NewSurveyPage() {
         <Button
           type="submit"
           variant="contained"
-          disabled={create.isPending}
+          aria-disabled={create.isPending}
           sx={{ alignSelf: 'flex-start' }}
         >
           <FormattedMessage id="newSurvey.submit" defaultMessage="Create and edit the questions" />

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IntlProvider } from 'react-intl'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -77,5 +77,26 @@ describe('NewSurveyPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear y editar las preguntas' }))
     await screen.findByText('Editor de new-id')
     expect(bodies).toEqual([{ title: 'Solo invitados', language: 'es', respondentMode: 'INVITED' }])
+  })
+
+  it('keeps the focus on the button while the survey is being created and ignores a second press', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        return fakeFetch(input)
+      }),
+    )
+    renderPage()
+    fireEvent.change(screen.getByLabelText(/Título/), { target: { value: 'Dos pulsaciones' } })
+    const button = screen.getByRole('button', { name: 'Crear y editar las preguntas' })
+    button.focus()
+    fireEvent.click(button)
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'))
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(button)
+    fireEvent.click(button)
+    await screen.findByText('Editor de new-id')
+    expect(bodies).toHaveLength(1)
   })
 })

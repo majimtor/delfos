@@ -74,13 +74,16 @@ export function EditorPage() {
     },
     retry: false,
   })
+  // While the draft loads, the main region is named after what is coming; an error names itself.
   usePageTitle(
     survey.data && draft.data
       ? intl.formatMessage(
           { id: 'editor.pageTitle', defaultMessage: 'Draft of {title}' },
           { title: survey.data.title },
         )
-      : null,
+      : survey.isPending || draft.isPending
+        ? intl.formatMessage({ id: 'editor.loadingTitle', defaultMessage: 'Draft' })
+        : null,
   )
 
   if (survey.isPending || draft.isPending) {
@@ -237,7 +240,11 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     errors.filter((error) => (prefix ? error.path.startsWith(path) : error.path === path))
   const topErrors = errors.filter((error) => error.path === 'questions')
 
+  // While a request is pending the buttons stay focusable and ignore a second press: disabling
+  // them would drop the keyboard focus to the body.
+  const busy = update.isPending || save.isPending || publish.isPending
   const submit = async (andPublish: boolean) => {
+    if (busy) return
     const mode = andPublish ? 'publish' : 'save'
     setAttempted(mode)
     setChecked(new Set(state.rules.flatMap((rule) => rule.conditions)))
@@ -260,6 +267,8 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
       dispatch({ type: 'loaded', version: saved })
       await queryClient.invalidateQueries({ queryKey: ['surveys'] })
       if (!andPublish) {
+        // What is saved is right: a question added afterwards is not wrong until the next attempt.
+        setAttempted(null)
         setNotice('saved')
         announce(intl.formatMessage(announcements.saved))
         return
@@ -279,7 +288,6 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
     }
   }
 
-  const busy = update.isPending || save.isPending || publish.isPending
   const fieldErrors = (path: string) => {
     const found = errorsAt(path)
     return {
@@ -428,10 +436,10 @@ function DraftEditor({ surveyId, survey, draft }: EditorProps) {
         </Menu>
       </Box>
       <Stack direction="row" spacing={2}>
-        <Button variant="contained" disabled={busy} onClick={() => void submit(false)}>
+        <Button variant="contained" aria-disabled={busy} onClick={() => void submit(false)}>
           <FormattedMessage id="editor.save" defaultMessage="Save the draft" />
         </Button>
-        <Button variant="outlined" disabled={busy} onClick={() => void submit(true)}>
+        <Button variant="outlined" aria-disabled={busy} onClick={() => void submit(true)}>
           <FormattedMessage id="editor.publish" defaultMessage="Save and publish" />
         </Button>
       </Stack>

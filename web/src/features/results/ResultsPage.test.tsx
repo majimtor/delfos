@@ -319,4 +319,11 @@ describe('ResultsPage', () => {
     )
     expect(screen.getByText('Versiones 1, 2')).toBeTruthy()
   })
+
+  it('names the page "Resultados" while the results load, and after the survey once they have', async () => {
+    renderPage()
+    expect(document.title).toBe('Resultados · Delfos')
+    await screen.findByText('Colores')
+    expect(document.title).toMatch(/^Resultados de .+ · Delfos$/)
+  })
 })
