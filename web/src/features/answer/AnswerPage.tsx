@@ -1,7 +1,7 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
-import { FormattedMessage, defineMessages, useIntl } from 'react-intl'
+import { FormattedMessage, defineMessages, useIntl, type MessageDescriptor } from 'react-intl'
 import { useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { useFocusAfterUpdate } from '../../app/useFocusAfterUpdate'
@@ -104,6 +104,13 @@ const thanks = defineMessages({
   body: { id: 'answer.thanks.body', defaultMessage: 'Your response has been recorded.' },
 })
 
+const summary: Record<'fixErrors', MessageDescriptor> = defineMessages({
+  fixErrors: {
+    id: 'answer.fixErrors',
+    defaultMessage: '{count, plural, one {# question needs} other {# questions need}} attention.',
+  },
+})
+
 function InvitationRefused({ code }: { code: Refusal }) {
   const intl = useIntl()
   return (
@@ -178,6 +185,15 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
           .filter((question) => flagged.has(question.key))
           .map((question) => questionGroupId(question.key)),
       )
+      // The summary is read through the live region, once the focus has settled on that question:
+      // the alerts of the questions, which appear at the same time, would cut it off.
+      const withErrors = new Set([...found, ...evaluation.errors].map((item) => item.questionKey))
+      announce(
+        intl.formatMessage(summary.fixErrors, {
+          count: questions.filter((q) => evaluation.visible.has(q.key) && withErrors.has(q.key))
+            .length,
+        }),
+      )
       return
     }
     if (error?.code === 'INVITATION_USED') {
@@ -214,7 +230,8 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
   )
   const shown = questions.filter((question) => evaluation.visible.has(question.key))
   // After a submission with errors, a summary says how many questions need a look; it goes away
-  // with the next change, like the errors it counts.
+  // with the next change, like the errors it counts. It is not a live alert: the live region
+  // announces it, after the alerts of the questions and the move of the focus.
   const attention =
     submitErrors.length > 0
       ? shown.filter((q) => errorsByKey.has(q.key) || missingFromSubmit.has(q.key)).length
@@ -254,12 +271,8 @@ function SurveyForm({ publicId, survey, invitation }: FormProps) {
         </Alert>
       )}
       {attention > 0 && (
-        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
-          <FormattedMessage
-            id="answer.fixErrors"
-            defaultMessage="{count, plural, one {# question needs} other {# questions need}} attention."
-            values={{ count: attention }}
-          />
+        <Alert severity="error" role="presentation" sx={{ mb: 3 }}>
+          <FormattedMessage {...summary.fixErrors} values={{ count: attention }} />
         </Alert>
       )}
       <Box lang={survey.language}>

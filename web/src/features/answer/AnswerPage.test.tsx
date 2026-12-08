@@ -146,7 +146,7 @@ function renderPage(publicId: string, search = '') {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider>
+        <AnnouncerProvider settleMs={50}>
           <MemoryRouter initialEntries={[`/s/${publicId}${search}`]}>
             <Routes>
               <Route path="/s/:publicId" element={<AnswerPage />} />
@@ -167,7 +167,7 @@ async function readySubmitButton() {
   return button
 }
 
-const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+const announced = () => document.getElementById('announcements')?.textContent
 
 describe('AnswerPage', () => {
   beforeEach(() => {
@@ -212,16 +212,19 @@ describe('AnswerPage', () => {
     renderPage('demo-test')
     await waitFor(() => expect(question(/Tienes coche/)).toBeTruthy())
     fireEvent.click(await readySubmitButton())
-    await screen.findByText('1 pregunta necesita atención.')
+    const summary = await screen.findByText('1 pregunta necesita atención.')
     const owns = question(/Tienes coche/)
     expect(within(owns).getByRole('alert').textContent).toBe('Esta pregunta es obligatoria.')
     expect(submitted).toHaveLength(0)
     // The focus lands on the group of the question, which its error now describes.
     await waitFor(() => expect(document.activeElement).toBe(owns))
     expect(owns.getAttribute('aria-describedby')).toBe(within(owns).getByRole('alert').id)
+    // The summary is not a live alert of its own: the shell's region reads it, after the focus.
+    expect(summary.closest('[role="alert"]')).toBeNull()
+    await waitFor(() => expect(announced()).toBe('1 pregunta necesita atención.'))
     // The summary goes away with the next change, like the errors it counts.
     fireEvent.click(screen.getByLabelText('No'))
-    expect(screen.queryByText('1 pregunta necesita atención.')).toBeNull()
+    expect(summary.isConnected).toBe(false)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -238,6 +241,7 @@ describe('AnswerPage', () => {
     expect(within(note).getByRole('alert').textContent).toBe('Usa como máximo 5 caracteres.')
     // The first question of the survey with an error is the one that takes the focus.
     await waitFor(() => expect(document.activeElement).toBe(question(/Tienes coche/)))
+    await waitFor(() => expect(announced()).toBe('2 preguntas necesitan atención.'))
   })
 
   it('shows a translated field error from the evaluation', async () => {

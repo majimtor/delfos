@@ -1,7 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { IntlProvider } from 'react-intl'
-import { afterEach, describe, expect, it } from 'vitest'
-import es from '../i18n/es.json'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAnnounce } from './announce'
 import { AnnouncerProvider } from './Announcer'
 
@@ -10,21 +8,27 @@ function Speaker({ text }: { text: string }) {
   return <button onClick={() => announce(text)}>Avisar {text}</button>
 }
 
-const region = () => screen.getByRole('status', { name: 'Avisos' })
+const region = () => document.getElementById('announcements')!
 
 describe('Announcer', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
-  it('mounts an empty live region, writes each message into it and empties it afterwards', async () => {
+  it('mounts an empty, unnamed and non-atomic live region, writes each message into it and empties it afterwards', async () => {
     render(
-      <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider clearMs={300}>
-          <Speaker text="Hecho." />
-          <Speaker text="Otra cosa." />
-        </AnnouncerProvider>
-      </IntlProvider>,
+      <AnnouncerProvider settleMs={50} clearMs={300}>
+        <Speaker text="Hecho." />
+        <Speaker text="Otra cosa." />
+      </AnnouncerProvider>,
     )
     expect(region().textContent).toBe('')
+    expect(region().getAttribute('role')).toBe('status')
+    expect(region().getAttribute('aria-live')).toBe('polite')
+    expect(region().getAttribute('aria-atomic')).toBe('false')
+    expect(region().hasAttribute('aria-label')).toBe(false)
+    expect(region().hasAttribute('aria-labelledby')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Avisar Hecho.' }))
     await waitFor(() => expect(region().textContent).toBe('Hecho.'))
     fireEvent.click(screen.getByRole('button', { name: 'Avisar Otra cosa.' }))
@@ -34,11 +38,9 @@ describe('Announcer', () => {
 
   it('empties the region before repeating a message, so that the same text is read twice', async () => {
     render(
-      <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider settleMs={300}>
-          <Speaker text="Hecho." />
-        </AnnouncerProvider>
-      </IntlProvider>,
+      <AnnouncerProvider settleMs={300}>
+        <Speaker text="Hecho." />
+      </AnnouncerProvider>,
     )
     const button = screen.getByRole('button', { name: 'Avisar Hecho.' })
     fireEvent.click(button)
@@ -46,6 +48,44 @@ describe('Announcer', () => {
     fireEvent.click(button)
     expect(region().textContent).toBe('')
     await waitFor(() => expect(region().textContent).toBe('Hecho.'))
+  })
+
+  it('writes the message once the focus has been still for the settle time', () => {
+    vi.useFakeTimers()
+    render(
+      <AnnouncerProvider settleMs={200} maxWaitMs={1000}>
+        <Speaker text="Hecho." />
+        <input aria-label="Campo" />
+      </AnnouncerProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Avisar Hecho.' }))
+    act(() => vi.advanceTimersByTime(100))
+    fireEvent.focusIn(screen.getByRole('textbox', { name: 'Campo' }))
+    // 200 ms after the request the focus has only been still for 100 ms: the region waits.
+    act(() => vi.advanceTimersByTime(150))
+    expect(region().textContent).toBe('')
+    // 200 ms after the last move of the focus, the message is written.
+    act(() => vi.advanceTimersByTime(50))
+    expect(region().textContent).toBe('Hecho.')
+  })
+
+  it('does not wait for the focus beyond the maximum', () => {
+    vi.useFakeTimers()
+    render(
+      <AnnouncerProvider settleMs={200} maxWaitMs={500}>
+        <Speaker text="Hecho." />
+        <input aria-label="Campo" />
+      </AnnouncerProvider>,
+    )
+    const field = screen.getByRole('textbox', { name: 'Campo' })
+    fireEvent.click(screen.getByRole('button', { name: 'Avisar Hecho.' }))
+    for (let i = 0; i < 3; i++) {
+      act(() => vi.advanceTimersByTime(150))
+      fireEvent.focusIn(field)
+    }
+    expect(region().textContent).toBe('')
+    act(() => vi.advanceTimersByTime(50))
+    expect(region().textContent).toBe('Hecho.')
   })
 
   it('does nothing outside the provider', () => {

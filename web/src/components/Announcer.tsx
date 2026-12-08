@@ -1,6 +1,5 @@
 import { Box } from '@mui/material'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useIntl } from 'react-intl'
 import { AnnounceContext, type Announce } from './announce'
 
 // Out of sight and in the accessibility tree: the clip pattern, as the skip link's but permanent.
@@ -21,52 +20,63 @@ const hidden = {
  * One live region for the whole application, mounted empty from the start. A screen reader
  * announces what changes inside a region that already exists, not a region that appears with its
  * text; so confirmations and changes of state are written here through useAnnounce(), while the
- * visible page keeps its own alerts. The text is emptied before each message, so that the same
- * message twice is read twice, and emptied again after a while, so that whoever walks into the
- * region later does not find a stale message. The two delays are parameters for the tests.
+ * visible page keeps its own alerts. The region has no name and is not atomic: with them, the
+ * reader said the name before every message and read the emptying of the region as a message of
+ * its own. The text is emptied before each message, so that the same message twice is read twice;
+ * it is written once the keyboard focus has been still for a moment, because a message that lands
+ * together with a move of the focus is sometimes lost under it; and it is emptied again after a
+ * while, so that whoever walks into the region later does not find a stale message. The delays
+ * are parameters for the tests.
  */
 export function AnnouncerProvider({
   children,
-  settleMs = 50,
+  settleMs = 500,
   clearMs = 5000,
+  maxWaitMs = 2000,
 }: {
   children: ReactNode
+  /** How long the focus has to be still before a message is written. */
   settleMs?: number
+  /** How long a message stays in the region. */
   clearMs?: number
+  /** The most a message waits for the focus to be still. */
+  maxWaitMs?: number
 }) {
-  const intl = useIntl()
   const [text, setText] = useState('')
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const lastFocus = useRef(0)
+  useEffect(() => {
+    const note = () => {
+      lastFocus.current = Date.now()
+    }
+    document.addEventListener('focusin', note, true)
+    return () => {
+      document.removeEventListener('focusin', note, true)
+      for (const timer of timers.current) clearTimeout(timer)
+    }
+  }, [])
   const announce = useCallback<Announce>(
     (message) => {
       for (const timer of timers.current) clearTimeout(timer)
       setText('')
-      timers.current = [
-        setTimeout(() => setText(message), settleMs),
-        setTimeout(() => setText(''), clearMs),
-      ]
+      const asked = Date.now()
+      const attempt = () => {
+        const still = Date.now() - lastFocus.current
+        if (still < settleMs && Date.now() - asked < maxWaitMs) {
+          timers.current = [setTimeout(attempt, settleMs - still)]
+          return
+        }
+        setText(message)
+        timers.current = [setTimeout(() => setText(''), clearMs)]
+      }
+      timers.current = [setTimeout(attempt, settleMs)]
     },
-    [settleMs, clearMs],
-  )
-  useEffect(
-    () => () => {
-      for (const timer of timers.current) clearTimeout(timer)
-    },
-    [],
+    [settleMs, clearMs, maxWaitMs],
   )
   return (
     <AnnounceContext.Provider value={announce}>
       {children}
-      <Box
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        aria-label={intl.formatMessage({
-          id: 'app.announcements',
-          defaultMessage: 'Announcements',
-        })}
-        sx={hidden}
-      >
+      <Box id="announcements" role="status" aria-live="polite" aria-atomic="false" sx={hidden}>
         {text}
       </Box>
     </AnnounceContext.Provider>

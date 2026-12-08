@@ -103,7 +103,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <IntlProvider locale="es" messages={es}>
-        <AnnouncerProvider>
+        <AnnouncerProvider settleMs={50}>
           <MemoryRouter initialEntries={['/surveys']}>
             <Routes>
               <Route path="/surveys" element={<SurveysPage />} />
@@ -118,7 +118,7 @@ function renderPage() {
 
 const row = (title: string) => screen.getByText(title).closest('tr')!
 
-const announced = () => screen.getByRole('status', { name: 'Avisos' }).textContent
+const announced = () => document.getElementById('announcements')?.textContent
 
 describe('SurveysPage', () => {
   beforeEach(() => {

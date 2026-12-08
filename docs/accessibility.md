@@ -99,7 +99,7 @@ them.
 | Tables and groups named with identifiers ("surveys", "accounts", "scope") | Translated names |
 | The close button of every alert said "Close" in the Spanish interface | The texts of the component library follow the interface language |
 | Error and refusal states without a heading, in a tab still titled "Delfos" | A heading and a title for each of them |
-| Confirmations in silence: a sent response, a saved draft, a published or closed survey, a created or disabled account, a revoked invitation, a copied link, a question added or removed, the scope of the results. The focus fell to the start of the page | One live region for the application, named "Announcements", that every page writes to; the main region carries the page's title, so a change of route reads it |
+| Confirmations in silence: a sent response, a saved draft, a published or closed survey, a created or disabled account, a revoked invitation, a copied link, a question added or removed, the scope of the results. The focus fell to the start of the page | One live region for the application that every page writes to; the main region carries the page's title, so a change of route reads it |
 | The links of a new batch of invitations could not be reached: a status region swallowed their buttons | A plain section whose heading takes the focus, with the count announced |
 | After publish, close, revoke, disable or removing a question the focus was on the body, and the button pressed had gone | The focus moves to the state of the row, or to the question before, once the screen shows the change |
 | "Show the answers" disappeared under the cursor; the scope buttons were remounted | The button stays, expanded, and becomes "Hide the answers"; the results stay on screen while the other scope loads |
@@ -129,6 +129,18 @@ them.
 - The skip link, activated through VoiceOver, leaves the focus on the body;
   activated with a click it focuses the main region. A screen reader user
   moves by landmarks; the link is for keyboard users.
+
+### A second listen, after the changes
+
+A shorter listen on 2026-12-08, with the same reader, browser and instance,
+went through the same list to confirm the fixes. Everything in the table above
+was heard as described. Three things were left, and changed:
+
+| Heard | Fix |
+| --- | --- |
+| "Announcements" before every confirmation, and again when the region emptied a while later | The region has no name and is not atomic: only the message is read, and its emptying is silent |
+| Now and then a confirmation was lost when it landed together with a move of the focus (a question added, a survey published) | The region writes the message once the focus has been still for half a second, and after two seconds at most |
+| After sending the public survey empty, the summary of how many questions need attention was not heard: the errors of the questions and the move of the focus cut it off | The summary is read through the live region once the focus has settled; the visible summary is no longer a live alert of its own |
 
 Not covered: other readers and browsers (NVDA has not been run), the dark
 scheme (visual only), the mobile application and the API.
