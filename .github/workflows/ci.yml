@@ -191,11 +191,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the image
-        # The build fetches the Gradle plugins from the network, and that resolution has failed
-        # transiently more than once. A second attempt after a pause; a build takes about two minutes.
+        # The build stage is taken from the image of main while what it copies stays the same, so
+        # Gradle runs, and fetches its plugins and dependencies from the network, only when the API
+        # or its build change. That resolution has failed transiently more than once: a second
+        # attempt after a pause; a build takes about two minutes.
         run: |
           for attempt in 1 2; do
-            if docker build --file deploy/Dockerfile --tag ghcr.io/${{ github.repository }}-api:${{ github.sha }} .; then
+            if docker build --file deploy/Dockerfile \
+              --cache-from ghcr.io/${{ github.repository }}-api:main \
+              --build-arg BUILDKIT_INLINE_CACHE=1 \
+              --tag ghcr.io/${{ github.repository }}-api:${{ github.sha }} .; then
               exit 0
             fi
             echo "::warning::The image build failed on attempt $attempt"
@@ -278,6 +283,9 @@ jobs:
       DELFOS_ADMIN_PASSWORD: ci-administrator-password
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Take the API build from the image of main while what it copies stays the same
+        # The compose build that follows finds it in the builder's cache; see the image job.
+        run: docker build --file ../Dockerfile --cache-from ghcr.io/${{ github.repository }}-api:main ../..
       - name: Build the images from this commit and start the instance
         run: docker compose -f compose.yaml -f compose.ci.yaml up -d --build --quiet-pull
       - name: Smoke
