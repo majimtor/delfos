@@ -1,9 +1,9 @@
 # Single place for JVM tool and dependency versions, shared by every Gradle build in the repository.
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-serialization = "1.13.0"
 spring-boot = "4.2.0"
-openapi-generator = "7.27.0"
+openapi-generator = "7.28.0"
 # JUnit follows the version managed by Spring Boot so both builds test on the same platform.
 junit = "6.0.3"
 jackson-databind-nullable = "0.2.13"
@@ -14,16 +14,16 @@ android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-minSdk = "26"
 # Mobile client: Compose Multiplatform and the JetBrains lifecycle and navigation builds it pairs with.
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.13.0"
 # The Material 3 build that Compose Multiplatform 1.12.2 ships; it has no 1.12.2 of its own.
 compose-material3 = "1.12.0-alpha03"
 jetbrains-lifecycle = "2.11.0"
 jetbrains-navigation = "2.10.0"
 androidx-activity-compose = "1.13.0"
-ktor = "3.6.1"
+ktor = "3.6.2"
 kotlinx-coroutines = "1.11.0"
 # Mutation testing of the shared module on the JVM (plan, section 10).
-pitest = "1.30.2"
+pitest = "1.31.0"
 pitest-junit5-plugin = "1.2.3"
 
 [libraries]
