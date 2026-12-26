@@ -31,26 +31,26 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.93.0",
     "react-intl": "12.2.3",
-    "react-router": "8.5.3"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@formatjs/cli": "6.23.3",
-    "@playwright/test": "1.65.2",
+    "@formatjs/cli": "6.23.4",
+    "@playwright/test": "1.66.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "openapi-typescript": "7.13.0",
-    "oxlint": "1.97.0",
-    "prettier": "3.10.2",
+    "oxlint": "1.98.0",
+    "prettier": "3.10.3",
     "typescript": "5.9.3",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
-    "wrangler": "4.171.1"
+    "wrangler": "4.173.1"
   },
   "engines": {
     "node": ">=26"
