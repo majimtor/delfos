@@ -6,6 +6,10 @@ import { expect, test, type Page } from '@playwright/test'
 // checked by axe against WCAG 2.2 AA, as the desktop path is.
 const demoPassword = 'delfos-demo'
 
+// Pixels between the end of the footer and the end of the document.
+const emptyBelowFooter =
+  "document.documentElement.scrollHeight - Math.round(document.querySelector('footer').getBoundingClientRect().bottom + window.scrollY)"
+
 async function expectAccessible(page: Page, name: string) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -26,6 +30,8 @@ test('a manager uses the surveys list and the menu on a phone', async ({ page })
       'document.documentElement.scrollWidth <= document.documentElement.clientWidth',
     ),
   ).toBe(true)
+  // And the page ends with its footer: nothing out of sight makes it taller.
+  expect(await page.evaluate(emptyBelowFooter)).toBeLessThanOrEqual(1)
 
   await page.goto('/login')
   await page.getByLabel('Usuario').fill('demo-manager')

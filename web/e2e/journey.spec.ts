@@ -7,6 +7,10 @@ const api = process.env.E2E_API_BASE_URL ?? 'http://localhost:8080'
 const resetToken = process.env.E2E_RESET_TOKEN ?? 'e2e-reset-token'
 const demoPassword = 'delfos-demo'
 
+// Pixels between the end of the footer and the end of the document.
+const emptyBelowFooter =
+  "document.documentElement.scrollHeight - Math.round(document.querySelector('footer').getBoundingClientRect().bottom + window.scrollY)"
+
 async function expectAccessible(page: Page, name: string) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -43,6 +47,8 @@ test('a stranger answers the sample survey, then manages it and watches the resu
     await expect(page.getByRole('heading', { level: 1 })).toContainText('lógica condicional')
     await expect(page).toHaveTitle('Delfos')
     await expectAccessible(page, 'the landing page')
+    // The page ends with its footer: nothing out of sight makes it taller.
+    expect(await page.evaluate(emptyBelowFooter)).toBeLessThanOrEqual(1)
     // The dark scheme follows the device and gets the same check (ADR 0017).
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect(page.locator('html')).toHaveAttribute('data-delfos-scheme', 'dark')
