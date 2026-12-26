@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnnounceContext, type Announce } from './announce'
 
 // Out of sight and in the accessibility tree: the clip pattern, as the skip link's but permanent.
+// The lengths carry their unit: a bare 1 is the whole of the container for a size and a step of
+// the spacing scale for a margin, and a region that tall added an empty screen below the footer.
 const hidden = {
   position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
   padding: 0,
   overflow: 'hidden',
   clip: 'rect(0 0 0 0)',
