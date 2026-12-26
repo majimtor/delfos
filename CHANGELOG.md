@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.2](https://github.com/majimtor/delfos/compare/v1.8.1...v1.8.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **web:** remove the empty screen below the footer of every page ([#148](https://github.com/majimtor/delfos/issues/148)) ([ee3b56e](https://github.com/majimtor/delfos/commit/ee3b56e7b107081de2dc5ed0d7233e67267c95cb))
+
 ## [1.8.1](https://github.com/majimtor/delfos/compare/v1.8.0...v1.8.1) (2026-12-08)
 
 
