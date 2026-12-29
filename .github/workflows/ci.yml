@@ -75,7 +75,7 @@ jobs:
         # changelog records it; without an entry the check fails. After the
         # release this becomes an unconditional failure.
         if: github.event_name == 'pull_request' && steps.base.outputs.present == 'true'
-        uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6 # v0.2.7
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: base-openapi.yaml
           revision: contract/openapi.yaml
